@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emulator: UI prototype</title>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#eceeea; --sheet:#fcfcfa; --sunk:#f3f4f0; --ink:#1b2124; --soft:#566067; --line:#d3d7d1; --grid:#e4e7e1;
+  --a:#1f6fb2; --a-bg:#e2edf6; --b:#b8501f; --b-bg:#f9e8de; --good:#0b7a55; --bad:#a11d2c; --bad-bg:#fae3e4; --focus:#0a58ca;
+  --sans:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"Cascadia Mono",Consolas,"SF Mono",Menlo,monospace;
+}
+:root[data-theme=dark]{
+  color-scheme:dark;
+  --bg:#121618; --sheet:#1b2023; --sunk:#151a1c; --ink:#e7eae8; --soft:#a3adb1; --line:#353e43; --grid:#283034;
+  --a:#3f93dd; --a-bg:#1a3044; --b:#d9733f; --b-bg:#3b261b; --good:#5fd6a7; --bad:#ff9ca4; --bad-bg:#43202a; --focus:#8ab8ff;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--sans)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+h2{font-size:.95rem;font-weight:650;margin:0}
+p{margin:0}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.soft{color:var(--soft)}
+
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:10px 16px;background:var(--sheet);border-bottom:1px solid var(--line)}
+h1{font-size:1.05rem;margin:0}
+[role=tablist]{display:flex;gap:2px}
+[role=tab]{background:none;border:0;border-bottom:3px solid transparent;padding:7px 12px 5px;min-height:38px}
+[role=tab]:hover{background:var(--sunk)}
+[role=tab][aria-selected=true]{border-color:var(--ink);font-weight:650}
+.sample{margin-left:auto;background:var(--b-bg);border-left:4px solid var(--b);padding:5px 10px;font-size:.88rem}
+.btn{background:var(--sheet);border:1px solid var(--line);border-radius:4px;padding:5px 11px;min-height:36px}
+.btn:hover{border-color:var(--ink)}
+.btn.main{background:var(--ink);color:var(--sheet);border-color:var(--ink);min-width:74px}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--sheet)}
+.btn.stop{border-color:var(--bad);color:var(--bad);font-weight:600}
+.btn:disabled{opacity:.5;cursor:default}
+
+.transport{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:8px 16px;background:var(--sheet);border-bottom:1px solid var(--line)}
+.now{font:600 1.15rem var(--mono);font-variant-numeric:tabular-nums;min-width:15ch}
+.transport input[type=range]{flex:1 1 160px;min-width:120px;accent-color:var(--ink)}
+.transport label{display:flex;gap:6px;align-items:center;font-size:.88rem;color:var(--soft)}
+select{background:var(--sheet);border:1px solid var(--line);border-radius:4px;min-height:36px;padding:3px 6px}
+
+main{padding:12px 16px 24px;display:grid;gap:12px}
+main[hidden]{display:none}
+.panel{background:var(--sheet);border:1px solid var(--line);min-width:0}
+.panel>.head{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line)}
+.panel>.head .right{margin-left:auto;display:flex;gap:4px;align-items:center}
+.body{padding:10px 12px}
+.cols{display:grid;gap:12px;grid-template-columns:repeat(12,minmax(0,1fr))}
+.s3{grid-column:span 3}.s4{grid-column:span 4}.s5{grid-column:span 5}.s6{grid-column:span 6}.s7{grid-column:span 7}.s8{grid-column:span 8}.s12{grid-column:span 12}
+
+svg{display:block;width:100%}
+svg text{fill:var(--ink);font:12px var(--mono)}
+svg text.s{fill:var(--soft);font:11px var(--sans)}
+#wave{cursor:crosshair;touch-action:pan-y}
+.tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--sheet);padding:5px 8px;border-radius:3px;font-size:.82rem;max-width:260px;display:none}
+
+.code{font:.84rem/1.6 var(--mono);margin:0;overflow-x:auto}
+.code div{display:grid;grid-template-columns:2.2ch 1fr;gap:1ch;padding:0 12px;white-space:pre;border-left:4px solid transparent}
+.code div span:first-child{color:var(--soft);text-align:right}
+.code .cur{background:var(--a-bg);border-color:var(--a)}
+.code .cur.stall{background:var(--b-bg);border-color:var(--b)}
+.unit{border-top:1px solid var(--grid);padding:7px 12px;display:grid;grid-template-columns:5.6rem minmax(0,1fr);gap:2px 10px}
+.unit:first-child{border-top:0}
+.unit button{grid-row:span 2;text-align:left;background:none;border:0;padding:0;font-weight:650;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.unit button[aria-pressed=true]{text-decoration-color:var(--a);text-decoration-thickness:3px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:0}
+.kv dt{color:var(--soft)}.kv dd{margin:0;text-align:right;font-family:var(--mono)}
+.fifo{display:grid;grid-template-columns:8.5rem 1fr auto;gap:5px 10px;align-items:center;font-size:.9rem}
+.slots{display:flex;gap:2px}.slots i{flex:1;height:14px;border:1px solid var(--line);background:var(--sunk)}.slots i.on{background:var(--a);border-color:var(--a)}
+.flags{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin-top:6px}
+.flags span{border:1px solid var(--line);text-align:center;font:.8rem/1.9 var(--mono)}
+.flags .on{background:var(--ink);color:var(--sheet)}
+
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th{font-weight:500;color:var(--soft);text-align:left}
+th,td{padding:4px 12px;border-bottom:1px solid var(--grid);white-space:nowrap}
+td{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.n{text-align:right}
+tr.new td{background:var(--a-bg)}
+tr.warn td{background:var(--bad-bg)}
+.scroll{overflow-x:auto}
+.book td{position:relative;padding-top:3px;padding-bottom:3px}
+.book .bar{position:absolute;top:2px;bottom:2px;right:0;opacity:.28}
+.book .bid .bar{background:var(--a)}.book .ask .bar{background:var(--b)}
+.book b{position:relative;font-weight:500}
+.book .mid td{font:600 .9rem var(--sans);background:var(--sunk)}
+.facts{display:flex;flex-wrap:wrap;gap:0;border:1px solid var(--line);background:var(--sheet)}
+.facts div{flex:1 1 130px;padding:9px 14px;border-right:1px solid var(--grid)}
+.facts div:last-child{border:0}
+.facts strong{display:block;font:600 1.3rem/1.25 var(--sans)}
+.facts span{font-size:.85rem;color:var(--soft)}
+.risk{display:grid;gap:7px;margin:0;padding:0;list-style:none}
+.risk li{display:flex;justify-content:space-between;gap:10px}
+.ok::before{content:"✓ ";color:var(--good);font-weight:700}
+.no{color:var(--bad);font-weight:650}.no::before{content:"■ "}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.86rem}
+.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:6px}
+.work{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.work input{flex:1 1 180px;accent-color:var(--ink)}
+.note{font-size:.88rem;color:var(--soft);max-width:80ch}
+
+@media(max-width:1000px){.s3,.s4,.s5{grid-column:span 6}.s6,.s7,.s8{grid-column:span 12}}
+@media(max-width:680px){
+  header,.transport,main{padding-left:10px;padding-right:10px}
+  #theme{margin-left:auto}
+  .cols>*{grid-column:span 12}
+  .sample{order:3;margin-left:0;width:100%}
+  .transport{position:static}
+  .now{width:100%}
+  th,td{padding:4px 7px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Emulator</h1>
+  <div role="tablist" aria-label="Views">
+    <button role="tab" id="t-chip" aria-controls="chip">Chip</button>
+    <button role="tab" id="t-trade" aria-controls="trade">Trading</button>
+    <button role="tab" id="t-comp" aria-controls="comp">Compare</button>
+  </div>
+  <p class="sample" role="note"><strong>Sample data.</strong> No engine is connected.</p>
+  <button class="btn" id="theme">Dark theme</button>
+</header>
+
+<div class="transport" id="transport">
+  <span class="now" id="now" aria-live="off"></span>
+  <button class="btn" id="back" title="Left arrow key">Step back</button>
+  <button class="btn main" id="play" title="Space key">Run</button>
+  <button class="btn" id="step" title="Right arrow key">Step</button>
+  <input type="range" id="seek" aria-label="Position" min="0">
+  <label>Speed <select id="speed"></select></label>
+</div>
+
+<main id="chip" role="tabpanel" aria-labelledby="t-chip">
+  <section class="panel">
+    <div class="head"><h2>Pins</h2><span class="soft" id="wavehint">Click the diagram to select a clock.</span>
+      <span class="right" id="zoom" role="group" aria-label="Clocks on the screen"></span></div>
+    <div class="body"><svg id="wave" role="img" aria-label="Timing diagram of six pins with decoded frames"></svg></div>
+  </section>
+  <div class="cols">
+    <section class="panel s4"><div class="head"><h2>Threads and Lanes</h2></div><div id="units"></div></section>
+    <section class="panel s4"><div class="head"><h2 id="progname"></h2></div><pre class="code body" style="padding-left:0;padding-right:0" id="code"></pre><p class="body soft" id="progstate"></p></section>
+    <section class="panel s4"><div class="head"><h2>Shared parts</h2></div>
+      <div class="body" style="display:grid;gap:14px">
+        <div class="fifo" id="fifos"></div>
+        <div><span class="soft">Shared Flags</span><div class="flags" id="flags"></div></div>
+        <dl class="kv" id="shared"></dl>
+      </div></section>
+    <section class="panel s12"><div class="head"><h2>Devices</h2></div><div class="scroll"><table><thead><tr><th>Device</th><th>Pins</th><th>Last event</th><th class="n">Clock</th><th class="n">Faults</th></tr></thead><tbody id="devs"></tbody></table></div></section>
+  </div>
+</main>
+
+<main id="trade" role="tabpanel" aria-labelledby="t-trade" hidden>
+  <div class="facts" id="facts"></div>
+  <div class="cols">
+    <section class="panel s4"><div class="head"><h2>Order book</h2></div><div class="scroll"><table class="book"><thead><tr><th class="n">Price</th><th class="n">Quantity</th></tr></thead><tbody id="book"></tbody></table></div></section>
+    <section class="panel s8"><div class="head"><h2>Midpoint and fills</h2><span class="legend right"><span><i style="background:var(--ink)"></i>Midpoint</span><span>▲ Buy</span><span>▼ Sell</span></span></div><div class="body"><svg id="mid" role="img" aria-label="Midpoint price for the last 60 messages"></svg></div>
+      <div class="head" style="border-top:1px solid var(--line)"><h2>Processing latency</h2><span class="soft" id="latsum"></span></div><div class="body"><svg id="lat" role="img" aria-label="Number of orders for each latency"></svg></div></section>
+    <section class="panel s5"><div class="head"><h2>Feed</h2><span class="soft">ITCH through SPI</span></div><div class="scroll"><table><thead><tr><th class="n">Sequence</th><th>Message</th><th class="n">Price</th><th class="n">Quantity</th></tr></thead><tbody id="feed"></tbody></table></div></section>
+    <section class="panel s4"><div class="head"><h2>Orders</h2><span class="soft">OUCH through UART</span></div><div class="scroll"><table><thead><tr><th>Side</th><th class="n">Price</th><th>State</th><th class="n">Clocks</th></tr></thead><tbody id="orders"></tbody></table></div></section>
+    <section class="panel s3"><div class="head"><h2>Risk</h2></div><div class="body" style="display:grid;gap:14px"><ul class="risk" id="risk"></ul><button class="btn stop" id="estop">Emergency stop</button><p class="note">The Host stops the order Thread. The UART line stays at its idle level.</p></div></section>
+  </div>
+</main>
+
+<main id="comp" role="tabpanel" aria-labelledby="t-comp" hidden>
+  <section class="panel">
+    <div class="head"><h2>Time from a pin change to the reaction</h2><span class="right" id="unit" role="group" aria-label="Unit"></span></div>
+    <div class="body"><svg id="range" role="img" aria-label="Minimum and maximum reaction for each method"></svg></div>
+  </section>
+  <section class="panel">
+    <div class="head"><h2>Maximum reaction when the program also does other work</h2></div>
+    <div class="body" style="display:grid;gap:12px">
+      <div class="work"><label for="n">Other instructions in the loop</label><input type="range" id="n" min="0" max="64" value="8"><strong class="mono" id="nval"></strong></div>
+      <p id="verdict"></p>
+      <div class="legend"><span><i style="background:var(--a)"></i>Our Thread with an Event Unit</span><span><i style="background:var(--b)"></i>TI PRU with a poll loop</span></div>
+      <svg id="cross" role="img" aria-label="Maximum reaction against the number of other instructions"></svg>
+    </div>
+  </section>
+  <section class="panel"><div class="head"><h2>Sources of these values</h2></div><div class="body" style="display:grid;gap:8px">
+    <p class="note">This view uses real values, but not from our RTL. Our values come from section 5.2 of the specification. Only the edge wait was measured, on the Loom model.</p>
+    <p class="note">The PRU values come from the TI simulator on Dec 8, for 0 and 8 other instructions. The line between and after these points is calculated from the loop length. The simulator has no input synchronizer, so a real PRU can need more clocks.</p>
+    <p class="note">Nanoseconds use 60 MHz for our chip and 200 MHz for the PRU.</p></div></section>
+</main>
+<div class="tip" id="tip"></div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const mod=(a,n)=>((a%n)+n)%n, fmt=n=>n.toLocaleString("en-US");
+
+/* ---------- Chip: every value is a function of the clock, so step-back is exact ---------- */
+const LAST=4095, SPIW=[0x9F,0x00,0xC3,0x5A,0x3C,0xF0,0x18,0xA5], MISOW=[0xFF,0xEF,0x40,0x18,0x55,0xAA,0x0F,0x71], UART="MARKET OK ";
+const bit=(b,i)=>(b>>(7-i))&1;
+// Official SPI program, 4 clocks per bit (spec section 7.8). A write in clock n changes the pin after clock n.
+const sck=c=>c<1?0:+(mod(c-1,4)>=2), spiBit=c=>Math.floor((c-1)/4);
+const mosi=c=>c<1?0:bit(SPIW[mod(Math.floor(spiBit(c)/8),8)],mod(spiBit(c),8));
+const miso=c=>c<2?1:bit(MISOW[mod(Math.floor((c-2)/32),8)],mod(Math.floor((c-2)/4),8));
+// Official UART transmitter, 8 clocks per bit (spec section 7.9)
+const uch=k=>UART.charCodeAt(mod(k,UART.length));
+const tx=c=>{if(c<1)return 1;const p=mod(c-1,80),k=Math.floor((c-1)/80);return p<8?1:p<16?0:(uch(k)>>Math.floor((p-16)/8))&1};
+// I2C at 400 kHz and 60 MHz: 150 clocks per bit. Address 0x50 write, data 0x2A
+const I0=300,IB=150,IBITS=[..."10100000"].map(Number).concat(0,[..."00101010"].map(Number),0),ISTOP=I0+75+IB*18+75;
+const scl=c=>{if(c<I0+75||c>=ISTOP-75)return 1;return +(mod(c-I0-75,IB)>=75)};
+const sda=c=>{if(c<I0)return 1;if(c>=ISTOP)return 1;const k=Math.floor((c-I0-85)/IB);return k<0||k>17?0:IBITS[k]};
+const PINS=[["SCK",0,"Lane 0",sck],["MOSI",1,"Lane 0",mosi],["MISO",8,"Input",miso],["UART TX",16,"Lane 1",tx],["SCL",4,"Thread 1",scl],["SDA",5,"Thread 1",sda]];
+function frames(a,b){ // decoded frames in clocks a..b: [row, start, end, text]
+  const f=[];
+  for(let k=Math.max(0,Math.floor((a-1)/32));1+k*32<=b;k++)f.push([0,1+k*32,33+k*32,"Out 0x"+SPIW[k%8].toString(16).toUpperCase().padStart(2,0)+", in 0x"+MISOW[k%8].toString(16).toUpperCase().padStart(2,0)]);
+  for(let k=Math.max(0,Math.floor((a-1)/80));1+k*80<=b;k++)f.push([1,9+k*80,81+k*80,"“"+String.fromCharCode(uch(k))+"”"]);
+  const s=I0+75;[[I0,s,"START"],[s,s+IB*8,"Address 0x50, write"],[s+IB*8,s+IB*9,"ACK"],[s+IB*9,s+IB*17,"Data 0x2A"],[s+IB*17,s+IB*18,"ACK"],[ISTOP-75,ISTOP+40,"STOP"]].forEach(x=>f.push([2,...x]));
+  return f.filter(x=>x[2]>=a&&x[1]<=b);
+}
+const PROG={
+ L0:["Lane 0: SPI Controller",["out pins, 1  side 0 [1]","in  pins, 1  side 1 [1]"]],
+ L1:["Lane 1: UART transmitter",["pull         side 1 [7]","set x, 7     side 0 [7]","out pins, 1","jmp x-- 2    [6]"]],
+ T0:["Thread 0: Feeder of Lane 0",["POP   r0","LPUSH r0, 0","JMP   0"]],
+ T1:["Thread 1: I²C Target",["ARM   3          ; START, STOP","WAITP SCL, 1     ; on_start","SHI              ; take the bit","WAITP SCL, 0","DJNZ  r1, 1","SETP  SDA, 0     ; ACK","JMP   1"]],
+ T2:["Thread 2",["HALT"]],T3:["Thread 3",["HALT"]]
+};
+function unit(u,c){
+  if(u==="L0")return{pc:Math.floor(mod(c,4)/2),st:mod(c,2)?"Delay":"Runs",d:"Bit "+mod(Math.floor(c/4),32)+" of 32"};
+  if(u==="L1"){const p=mod(c,80);const pc=p<8?0:p<16?1:mod(p-16,8)===0?2:3;return{pc,st:p===0||p===8||pc===2||mod(p-16,8)===1?"Runs":"Delay",d:p<16?(p<8?"Stop bit":"Start bit"):"Data bit "+Math.floor((p-16)/8)}}
+  if(u==="T0"){const p=mod(c,128);return p<4?{pc:0,st:"Runs",d:"Reads a word from the Host"}:p<120?{pc:1,st:"Stalls",d:"The Lane FIFO is full",stall:1}:{pc:2,st:"Runs",d:"Goes to the next word"}}
+  if(u==="T1"){if(c<I0+8)return{pc:0,st:"Armed",d:"The Event Unit monitors START"};if(c>=ISTOP)return{pc:0,st:"Armed",d:"STOP found. Ready for START"};
+    const q=mod(c-I0-75,IB),k=Math.floor((c-I0-75)/IB);if(k===8||k===17)return{pc:5,st:"Runs",d:"Sends ACK"};return q<75||k<0?{pc:1,st:"Waits",d:"Until SCL is high",stall:1}:q<83?{pc:2,st:"Runs",d:"Takes bit "+mod(k,9)}:{pc:3,st:"Waits",d:"Until SCL is low",stall:1}}
+  return{pc:0,st:"Stopped",d:"No Program"};
+}
+let sel="L0", zoom=128;
+const S={chip:{c:640,max:LAST,speeds:[[10,"10 clocks/s"],[60,"60 clocks/s"],[400,"400 clocks/s"]],sp:60},trade:{c:90,max:239,speeds:[[2,"2 messages/s"],[8,"8 messages/s"],[30,"30 messages/s"]],sp:8}};
+let view="chip", playing=false, acc=0, lastT=0;
+
+let W={};
+function drawWave(){
+  const el=$("wave"),w=Math.max(300,el.clientWidth),narrow=w<600,L=narrow?74:150,R=8,c=S.chip.c;
+  let a=Math.round(c-zoom*.7);a=Math.max(0,Math.min(LAST-zoom+1,a));const x=k=>L+(k-a)/zoom*(w-L-R);
+  const rows=[0,1,2,"f0",3,"f1",4,5,"f2"],H=r=>typeof r==="string"?27:33;let y=22,h="",fy={};
+  const tick=zoom<=64?8:zoom<=256?32:zoom<=1024?128:512;
+  const total=22+rows.reduce((s,r)=>s+H(r),0)+4;
+  for(let k=Math.ceil(a/tick)*tick;k<=a+zoom;k+=tick){h+=`<line x1="${x(k)}" x2="${x(k)}" y1="18" y2="${total}" stroke="var(--grid)"/>`;if(x(k)<w-26&&(!narrow||k/tick%2===0))h+=`<text class="s" x="${x(k)+2}" y="12">${fmt(k)}</text>`}
+  for(const r of rows){
+    if(typeof r==="string"){fy[r[1]]=y;h+=`<text class="s" x="0" y="${y+15}">${["SPI","UART","I²C"][r[1]]}</text>`;y+=H(r);continue}
+    const[name,num,own,f]=PINS[r],hi=y+7,lo=y+25;
+    h+=`<text x="0" y="${y+20}">${name}</text>`;if(!narrow)h+=`<text class="s" x="${L-8}" y="${y+20}" text-anchor="end">${num} · ${own}</text>`;
+    let v=f(a),d=`M${x(a).toFixed(1)} ${v?hi:lo}`;for(let k=a+1;k<a+zoom;k++){const n=f(k);if(n!==v){d+=`H${x(k).toFixed(1)}V${n?hi:lo}`;v=n}}
+    h+=`<path d="${d}H${x(a+zoom)}" fill="none" stroke="var(${own==="Input"?"--soft":"--ink"})" stroke-width="1.6"/>`;y+=H(r)}
+  for(const[r,s,e,t]of frames(a,a+zoom)){const x1=Math.max(L,x(s)),x2=Math.min(w-R,x(e)),on=c>=s&&c<e;if(x2-x1<2)continue;
+    h+=`<rect x="${x1+1}" y="${fy[r]+2}" width="${Math.max(1,x2-x1-2)}" height="20" fill="var(${on?"--a-bg":"--sunk"})" stroke="var(${on?"--a":"--line"})"/>`;
+    const short=x2-x1<t.length*7.4+8?(t.match(/0x\w+|“.”/)||[""])[0]:t;if(short&&x2-x1>short.length*7.4+4)h+=`<text x="${(x1+x2)/2}" y="${fy[r]+16}" text-anchor="middle">${esc(short)}</text>`}
+  const cw=Math.max(2,(w-L-R)/zoom);
+  h+=`<rect x="${x(c)}" y="16" width="${cw}" height="${total-16}" fill="var(--a)" opacity=".28"/><line x1="${x(c)}" x2="${x(c)}" y1="16" y2="${total}" stroke="var(--a)" stroke-width="2"/>`;
+  el.setAttribute("viewBox",`0 0 ${w} ${total}`);el.style.height=total+"px";el.innerHTML=h;W={a,L,R,w};
+}
+function waveClock(e){const r=$("wave").getBoundingClientRect(),px=(e.clientX-r.left)/r.width*W.w;if(px<W.L||px>W.w-W.R)return null;return Math.min(LAST,Math.floor(W.a+(px-W.L)/(W.w-W.L-W.R)*zoom))}
+$("wave").onclick=e=>{const c=waveClock(e);if(c!==null){S.chip.c=c;render()}};
+$("wave").onmousemove=e=>{const c=waveClock(e);c===null?hide():tip(e,`Clock ${fmt(c)}<br>`+PINS.map(p=>p[0]+" "+p[3](c)).join(" · "))};
+$("wave").onmouseleave=hide;
+function tip(e,h){const t=$("tip");t.innerHTML=h;t.style.display="block";t.style.left=Math.max(4,Math.min(innerWidth-t.offsetWidth-6,e.clientX+12))+"px";t.style.top=(e.clientY+16)+"px"}
+function hide(){$("tip").style.display="none"}
+
+$("units").innerHTML=["L0","L1","T0","T1","T2","T3"].map(u=>`<div class="unit"><button data-u="${u}">${u[0]==="L"?"Lane":"Thread"} ${u[1]}</button><span id="u-${u}"></span><span class="soft" id="d-${u}"></span></div>`).join("");
+$("units").onclick=e=>{const u=e.target.dataset.u;if(u){sel=u;render()}};
+$("zoom").innerHTML=[64,128,512,2048].map(z=>`<button class="btn" data-z="${z}">${z}</button>`).join("")+'<span class="soft">clocks</span>';
+$("zoom").onclick=e=>{if(e.target.dataset.z){zoom=+e.target.dataset.z;render()}};
+
+function renderChip(){
+  const c=S.chip.c;drawWave();
+  for(const u of Object.keys(PROG)){const s=unit(u,c);$("u-"+u).innerHTML=`${s.st} <span class="soft mono">PC ${s.pc}</span>`;$("d-"+u).textContent=s.d;document.querySelector(`[data-u=${u}]`).setAttribute("aria-pressed",u===sel)}
+  const s=unit(sel,c);$("progname").textContent=PROG[sel][0];
+  $("code").innerHTML=PROG[sel][1].map((l,i)=>`<div class="${i===s.pc?"cur"+(s.stall?" stall":""):""}"${i===s.pc?' aria-current="true"':""}><span>${i}</span><span>${esc(l)}</span></div>`).join("");
+  $("progstate").textContent=s.st+". "+s.d+".";
+  const l0=4-Math.floor(mod(c,128)/64)%2, l1=3-Math.floor(mod(c,320)/80), host=2+Math.floor(c/128)%3;
+  $("fifos").innerHTML=[["Lane 0 TX",l0,4],["Lane 1 TX",l1,4],["Thread 0 in",host,4],["Thread 1 out",c>ISTOP-200?1:0,4]].map(([n,v,m])=>`<span>${n}</span><span class="slots" aria-hidden="true">${Array.from({length:m},(_,i)=>`<i class="${i<v?"on":""}"></i>`).join("")}</span><span class="mono">${v} of ${m}</span>`).join("");
+  $("flags").innerHTML=Array.from({length:8},(_,i)=>{const on=(i===2&&c>ISTOP)||(i===0&&mod(c,320)<40);return`<span class="${on?"on":""}" aria-label="Flag ${i}: ${+on}">${i}</span>`}).join("");
+  $("shared").innerHTML=[["Pin violations","None"],["Faults","None"],["Load Check","Correct"],["Edge Timestamp, Thread 1",c>=I0+2?fmt(I0+2):"None"]].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join("");
+  const f=frames(0,c).filter(x=>x[2]<=c),last=r=>{const q=f.filter(x=>x[0]===r).pop();return q?[q[3],fmt(q[2])]:["None","—"]};
+  $("devs").innerHTML=[["SPI flash","0, 1, 8",0],["UART terminal","16",1],["I²C Controller","4, 5",2]].map(([n,p,r])=>{const[l,t]=last(r);return`<tr><td style="font-family:var(--sans)">${n}</td><td>${p}</td><td>${esc(l)}</td><td class="n">${t}</td><td class="n">0</td></tr>`}).join("");
+  document.querySelectorAll("[data-z]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.z===zoom));
+}
+
+/* ---------- Trading: calculated one time for each stop position ---------- */
+let stopAt=null, T=[];
+function build(){
+  let s=26012027;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296};
+  let mid=10050,seq=4100,inv=0,gaps=0,q=[],orders=[],lat=[];T=[];
+  for(let i=0;i<240;i++){
+    const r=rnd(),r2=rnd(),r3=rnd(),r4=rnd(),r5=rnd();let gap=0,jump=0;
+    if(i===72||i===171){gap=3;seq+=3;gaps++}
+    if(i===130){mid+=14;jump=1}else if(r<.22)mid+=r2<.5?-1:1;
+    seq++;
+    const type=r3<.45?"Add Order":r3<.62?"Order Delete":r3<.75?"Order Cancel":r3<.9?"Order Executed":"Trade";
+    const stale=[72,171].some(g=>i>=g&&i<g+5), stopped=stopAt!==null&&i>=stopAt;
+    const ev=[];
+    const ok=!stale&&!stopped&&!jump;
+    if(ok&&r4<.2){const side=inv>=400?"Sell":inv<=-400?"Buy":r5<.5?"Buy":"Sell",l=204+Math.floor(r2*4)+(r5>.9?4:0);orders.push({i,side,price:mid+(side==="Buy"?-1:1),l,fill:i+2+Math.floor(r3*5),rej:r5>.95});lat.push(l)}
+    for(const o of orders)if(!o.rej&&o.fill===i){inv+=o.side==="Buy"?100:-100;ev.push(o.side)}
+    const book={bid:[],ask:[]};for(let k=0;k<6;k++){const z=n=>100*(1+Math.floor(Math.abs(Math.sin((mid+n*7+k*13)*1.7+Math.floor(i/3)*.4))*9));book.bid.push([mid-1-k,z(-k-1)]);book.ask.push([mid+1+k,z(k+1)])}
+    T.push({i,seq,type,price:mid+(r5<.5?-1:1)*(1+Math.floor(r2*4)),qty:100*(1+Math.floor(r2*5)),gap,jump,mid,inv,gaps,stale,stopped,ev,book,nOrd:orders.length});
+  }
+  T.orders=orders;
+}
+const px=p=>(p/100).toFixed(2), pct=(a,p)=>a.length?[...a].sort((x,y)=>x-y)[Math.min(a.length-1,Math.ceil(p*a.length)-1)]:null;
+function renderTrade(){
+  const c=S.trade.c,m=T[c],ord=T.orders.slice(0,m.nOrd),lat=ord.map(o=>o.l);
+  const p50=pct(lat,.5),p99=pct(lat,.99),mx=lat.length?Math.max(...lat):null;
+  const unit=v=>v===null?"—":v+" clocks";
+  $("facts").innerHTML=[[fmt(c+1),"Messages"],[m.gaps,"Sequence gaps"],[ord.length,"Orders"],[(m.inv>0?"+":"")+m.inv,"Inventory, shares"],[unit(p50),"Processing latency, p50"],[unit(mx),"Processing latency, maximum"]].map(([a,b])=>`<div><strong>${a}</strong><span>${b}</span></div>`).join("");
+  const max=1000,row=(cls,[p,q])=>`<tr class="${cls}"><td class="n">${px(p)}</td><td class="n"><span class="bar" style="width:${q/max*100}%"></span><b>${fmt(q)}</b></td></tr>`;
+  $("book").innerHTML=[...m.book.ask].reverse().map(x=>row("ask",x)).join("")+`<tr class="mid"><td class="n">${px(m.mid)}</td><td class="n">Midpoint</td></tr>`+m.book.bid.map(x=>row("bid",x)).join("");
+  $("feed").innerHTML=T.slice(Math.max(0,c-9),c+1).reverse().map((x,i)=>(`<tr class="${i?"":"new"}"><td class="n">${fmt(x.seq)}</td><td>${x.type}${x.jump?", price jump":""}</td><td class="n">${px(x.price)}</td><td class="n">${x.qty}</td></tr>`)+(x.gap?`<tr class="warn"><td colspan="4">Gap: ${x.gap} messages are missing</td></tr>`:"")).join("");
+  $("orders").innerHTML=ord.slice(-10).reverse().map(o=>`<tr><td>${o.side}</td><td class="n">${px(o.price)}</td><td>${o.rej?(c>o.i?"Rejected":"Sent"):c>=o.fill?"Filled":c>o.i?"Accepted":"Sent"}</td><td class="n">${o.l}</td></tr>`).join("")||'<tr><td colspan="4">No orders</td></tr>';
+  const R=[["Inventory limit, 500",Math.abs(m.inv)<500,"In the limit","At the limit"],["Market data",!m.stale,"Current","Stale, no orders"],["Price jump",!m.jump,"None","Order refused"],["Order Thread",!m.stopped,"Runs","Stopped"]];
+  $("risk").innerHTML=R.map(([n,ok,a,b])=>`<li><span>${n}</span><span class="${ok?"ok":"no"}">${ok?a:b}</span></li>`).join("");
+  $("estop").textContent=stopAt===null?"Emergency stop":"Start again";
+  drawMid(c);drawLat(lat,p50,p99,mx);
+}
+function drawMid(c){
+  const el=$("mid"),w=Math.max(280,el.clientWidth),H=190,a=Math.max(0,c-59),d=T.slice(a,c+1),L=52,R=10,lo=Math.min(...d.map(x=>x.mid))-3,hi=Math.max(...d.map(x=>x.mid))+3;
+  const x=i=>L+(i-a)/59*(w-L-R),y=p=>10+(hi-p)/(hi-lo)*(H-34);let h="";const st=Math.max(1,Math.ceil((hi-lo)/4));
+  for(let p=Math.ceil(lo/st)*st;p<=hi;p+=st)h+=`<line x1="${L}" x2="${w-R}" y1="${y(p)}" y2="${y(p)}" stroke="var(--grid)"/><text class="s" x="${L-6}" y="${y(p)+4}" text-anchor="end">${px(p)}</text>`;
+  h+=`<path d="${d.map((m,i)=>(i?`H${x(m.i)}V`:`M${x(m.i)} `)+y(m.mid)).join("")}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+  for(const m of d)m.ev.forEach((s,k)=>{const b=s==="Buy",Y=y(m.mid)+(b?14:-14)+(b?1:-1)*k*9;h+=`<path d="M${x(m.i)-5} ${Y+(b?4:-4)}h10l-5 ${b?-9:9}z" fill="var(${b?"--a":"--b"})"/>`});
+  h+=`<text class="s" x="${L}" y="${H-4}">Message ${fmt(a+1)}</text><text class="s" x="${w-R}" y="${H-4}" text-anchor="end">${fmt(a+60)}</text>`;
+  el.setAttribute("viewBox",`0 0 ${w} ${H}`);el.style.height=H+"px";el.innerHTML=h;
+  el.onmousemove=e=>{const r=el.getBoundingClientRect(),i=Math.round(a+((e.clientX-r.left)/r.width*w-L)/(w-L-R)*59),m=T[i];m&&i>=a&&i<=c?tip(e,`Message ${i+1}<br>Midpoint ${px(m.mid)}<br>Inventory ${m.inv}${m.ev.length?"<br>"+m.ev.join(", ")+" filled":""}`):hide()};el.onmouseleave=hide;
+}
+function drawLat(lat,p50,p99,mx){
+  const el=$("lat"),w=Math.max(280,el.clientWidth),H=130,L=30,R=10,a=202,b=213,n={};lat.forEach(v=>n[v]=(n[v]||0)+1);const top=Math.max(4,...Object.values(n)),bw=(w-L-R)/(b-a+1);let h="";
+  for(const g of [0,Math.ceil(top/2),top]){const Y=H-22-g/top*(H-40);h+=`<line x1="${L}" x2="${w-R}" y1="${Y}" y2="${Y}" stroke="var(--grid)"/><text class="s" x="${L-6}" y="${Y+4}" text-anchor="end">${g}</text>`}
+  for(let v=a;v<=b;v++){const X=L+(v-a)*bw,hh=(n[v]||0)/top*(H-40);if(hh)h+=`<path data-v="${v}" d="M${X+bw*.2} ${H-22}v${-hh+3}q0-3 3-3h${bw*.6-6}q3 0 3 3v${hh-3}z" fill="var(--a)"/>`;h+=`<text class="s" x="${X+bw/2}" y="${H-7}" text-anchor="middle">${v}</text>`}
+  el.setAttribute("viewBox",`0 0 ${w} ${H}`);el.style.height=H+"px";el.innerHTML=h;
+  $("latsum").textContent=lat.length?`Clocks, ${lat.length} orders. The maximum is ${mx-Math.min(...lat)} clocks more than the minimum.`:"No orders";
+  el.onmousemove=e=>{const v=e.target.dataset&&e.target.dataset.v;v?tip(e,`${v} clocks (${(v*1000/60/1000).toFixed(2)} µs)<br>${n[v]} orders`):hide()};el.onmouseleave=hide;
+}
+$("estop").onclick=()=>{stopAt=stopAt===null?S.trade.c:null;build();render()};
+
+/* ---------- Compare: values from spec section 5.2 and docs/evidence ---------- */
+const M=[["PIO Lane, WAIT, bypass",2,2,60,"Waits"],["PIO Lane, WAIT, synchronized",4,4,60,"Waits"],["Thread, edge wait",7,10,60,"Waits"],["Thread, Event Unit",6,9,60,"Does other work"],["TI PRU, WBS wait",2,2,200,"Waits"],["TI PRU, poll loop",2,0,200,"Polls"]];
+let ns=false,N=8;const ev=(v,f)=>ns?v*1000/f:v,u=()=>ns?" ns":" clocks",r1=v=>ns?Math.round(v):v;
+$("unit").innerHTML='<button class="btn" data-n="0">Clocks</button><button class="btn" data-n="1">Nanoseconds</button>';
+$("unit").onclick=e=>{if(e.target.dataset.n){ns=e.target.dataset.n==="1";render()}};$("n").oninput=e=>{N=+e.target.value;render()};
+function axis(max){const s=[1,2,5,10,20,25,50,100,200].find(k=>max/k<=8)||500;return{s,max:Math.ceil(max/s)*s}}
+function renderComp(){
+  document.querySelectorAll("[data-n]").forEach(b=>b.setAttribute("aria-pressed",(b.dataset.n==="1")===ns));
+  $("nval").textContent=N;const pru=N+2;
+  {const el=$("range"),w=Math.max(290,el.clientWidth),nar=w<620,L=nar?10:250,R=nar?70:200,rh=nar?50:36,D=M.map(m=>[m[0],ev(m[1],m[3]),ev(m[2]||pru,m[3]),m[4],m[3]]),A=axis(Math.max(...D.map(d=>d[2]))),x=v=>L+v/A.max*(w-L-R),H=M.length*rh+26;let h="";
+   for(let v=0;v<=A.max;v+=A.s)h+=`<line x1="${x(v)}" x2="${x(v)}" y1="4" y2="${H-20}" stroke="var(--grid)"/><text class="s" x="${x(v)}" y="${H-5}" text-anchor="middle">${v}</text>`;
+   D.forEach(([n,a,b,how,f],i)=>{const y=i*rh+(nar?34:rh/2+2),col=f===60?"--a":"--b",p=i===5?` (${N} other)`:"";
+    h+=`<text x="0" y="${nar?y-14:y+4}" style="font:13px var(--sans)">${n}${p}</text>`;
+    h+=b>a?`<rect x="${x(a)-5}" y="${y-5}" width="${x(b)-x(a)+10}" height="10" rx="5" fill="var(${col})"/>`:`<circle cx="${x(a)}" cy="${y}" r="6" fill="var(${col})"/>`;
+    h+=`<text x="${x(b)+12}" y="${y+4}">${r1(a)===r1(b)?r1(a):r1(a)+"–"+r1(b)}${nar?"":u()}</text>`;if(!nar)h+=`<text class="s" x="${w}" y="${y+4}" text-anchor="end">${how}</text>`});
+   el.setAttribute("viewBox",`0 0 ${w} ${H}`);el.style.height=H+"px";el.innerHTML=h}
+  {const el=$("cross"),w=Math.max(290,el.clientWidth),H=230,L=44,R=14,A=axis(ev(66,200)>ev(13,60)?ev(66,200):ev(13,60)),x=n=>L+n/64*(w-L-R),y=v=>10+(1-v/A.max)*(H-46),e9=ev(9,60);let h="";
+   for(let v=0;v<=A.max;v+=A.s)h+=`<line x1="${L}" x2="${w-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text class="s" x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+   for(let n=0;n<=64;n+=16)h+=`<text class="s" x="${x(n)}" y="${H-20}" text-anchor="middle">${n}</text>`;
+   h+=`<text class="s" x="${(L+w-R)/2}" y="${H-4}" text-anchor="middle">Other instructions in the loop. Vertical axis: ${ns?"nanoseconds":"clocks"}</text>`;
+   h+=`<line x1="${x(N)}" x2="${x(N)}" y1="10" y2="${H-36}" stroke="var(--soft)" stroke-dasharray="3 3"/>`;
+   h+=`<line x1="${x(0)}" x2="${x(64)}" y1="${y(e9)}" y2="${y(e9)}" stroke="var(--a)" stroke-width="2"/><line x1="${x(0)}" y1="${y(ev(2,200))}" x2="${x(64)}" y2="${y(ev(66,200))}" stroke="var(--b)" stroke-width="2"/>`;
+   for(const n of[0,8])h+=`<circle cx="${x(n)}" cy="${y(ev(n+2,200))}" r="5" fill="var(--b)" stroke="var(--sheet)" stroke-width="2"/>`;
+   h+=`<circle cx="${x(N)}" cy="${y(e9)}" r="4" fill="var(--a)"/><circle cx="${x(N)}" cy="${y(ev(pru,200))}" r="4" fill="var(--b)"/>`;
+   el.setAttribute("viewBox",`0 0 ${w} ${H}`);el.style.height=H+"px";el.innerHTML=h;
+   const a=r1(e9),b=r1(ev(pru,200)),d=e9-ev(pru,200);
+   $("verdict").innerHTML=`Event Unit: <strong>${a}${u()}</strong>. PRU poll loop: <strong>${b}${u()}</strong>. ${Math.abs(d)<1e-9?"The two are equal.":d<0?"The Event Unit has the shorter maximum.":"The PRU has the shorter maximum."} A memory access can add ${r1(ev(4,60))}${u()} to the Event Unit.`;
+   el.onclick=e=>{const r=el.getBoundingClientRect();N=Math.max(0,Math.min(64,Math.round(((e.clientX-r.left)/r.width*w-L)/(w-L-R)*64)));$("n").value=N;render()};
+   el.onmousemove=e=>{const r=el.getBoundingClientRect(),n=Math.round(((e.clientX-r.left)/r.width*w-L)/(w-L-R)*64);n>=0&&n<=64?tip(e,`${n} other instructions<br>Event Unit ${a}${u()}<br>PRU ${r1(ev(n+2,200))}${u()}`):hide()};el.onmouseleave=hide}
+}
+
+/* ---------- Shell ---------- */
+function render(){
+  const s=S[view];
+  if(s){$("seek").max=s.max;$("seek").value=s.c;$("now").textContent=view==="chip"?"Clock "+fmt(s.c):"Message "+fmt(s.c+1);$("back").disabled=s.c<=0;$("step").disabled=s.c>=s.max;$("play").textContent=playing?"Stop":"Run"}
+  ({chip:renderChip,trade:renderTrade,comp:renderComp})[view]();
+}
+function show(v){
+  view=v;playing=false;hide();
+  for(const k of["chip","trade","comp"]){$(k).hidden=k!==v;const t=$("t-"+k);t.setAttribute("aria-selected",k===v);t.tabIndex=k===v?0:-1}
+  $("transport").style.display=S[v]?"":"none";
+  if(S[v])$("speed").innerHTML=S[v].speeds.map(([n,t])=>`<option value="${n}"${n===S[v].sp?" selected":""}>${t}</option>`).join("");
+  render();
+}
+function move(d){const s=S[view];if(!s)return;s.c=Math.max(0,Math.min(s.max,s.c+d));render()}
+function run(on){const s=S[view];if(!s)return;if(on&&s.c>=s.max)s.c=0;playing=on;acc=0;lastT=performance.now();render();if(on)requestAnimationFrame(loop)}
+function loop(t){if(!playing)return;const s=S[view];acc+=Math.max(0,t-lastT)/1000*s.sp;lastT=t;const n=Math.floor(acc);if(n){acc-=n;s.c=Math.min(s.max,s.c+n);if(s.c>=s.max)playing=false;render()}requestAnimationFrame(loop)}
+$("step").onclick=()=>{playing=false;move(1)};$("back").onclick=()=>{playing=false;move(-1)};$("play").onclick=()=>run(!playing);
+$("seek").oninput=e=>{playing=false;S[view].c=+e.target.value;render()};$("speed").onchange=e=>{S[view].sp=+e.target.value};
+const tabs=["chip","trade","comp"];tabs.forEach((v,i)=>{$("t-"+v).onclick=()=>show(v);$("t-"+v).onkeydown=e=>{const d=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0;if(d){e.preventDefault();e.stopPropagation();const n=tabs[(i+d+3)%3];show(n);$("t-"+n).focus()}}});
+addEventListener("keydown",e=>{if(/INPUT|SELECT|BUTTON/.test(e.target.tagName)&&(e.target.tagName!=="BUTTON"||e.key===" "))return;if(e.key==="ArrowRight"){e.preventDefault();playing=false;move(1)}else if(e.key==="ArrowLeft"){e.preventDefault();playing=false;move(-1)}else if(e.key===" "&&S[view]){e.preventDefault();run(!playing)}});
+function theme(t){document.documentElement.dataset.theme=t;$("theme").textContent=t==="dark"?"Light theme":"Dark theme"}
+$("theme").onclick=()=>theme(document.documentElement.dataset.theme==="dark"?"light":"dark");
+theme(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");
+let rz;addEventListener("resize",()=>{cancelAnimationFrame(rz);rz=requestAnimationFrame(render)});
+build();show("chip");
+</script>
+</body>
+</html>

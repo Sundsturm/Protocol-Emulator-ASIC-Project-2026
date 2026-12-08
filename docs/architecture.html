@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protocol Emulator ASIC: proposed architecture</title>
+<style>
+:root{
+  --bg:#f4f5f2; --sheet:#fcfcfa; --ink:#1b2124; --soft:#566067; --line:#c9cec9; --wire:#a9b1ae;
+  --loom:#2f5d7c; --loom-bg:#e6eef3; --new:#a4481c; --new-bg:#f8e9e0; --ext:#5d6468; --ext-bg:#ecedea;
+  --live:#0b7a55; --live-bg:#dcf1e7; --warn:#9a1f2d; --warn-bg:#fae3e4; --focus:#0a58ca;
+  --sans:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"Cascadia Mono",Consolas,"SF Mono",Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#14181a; --sheet:#1b2023; --ink:#e7eae8; --soft:#a3adb1; --line:#374046; --wire:#56626a;
+  --loom:#8fc3e6; --loom-bg:#1e303c; --new:#f2a37b; --new-bg:#3b261b; --ext:#b3babd; --ext-bg:#282e31;
+  --live:#5fd6a7; --live-bg:#12382b; --warn:#ff9ca4; --warn-bg:#43202a; --focus:#8ab8ff;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans)}
+main,header,footer{max-width:1240px;margin:0 auto;padding:0 24px}
+header{padding-top:32px}
+h1{font-size:clamp(1.5rem,3.2vw,2.1rem);line-height:1.15;margin:0 0 8px;letter-spacing:-.01em;text-wrap:balance}
+h2{font-size:1.25rem;margin:48px 0 8px}
+h3{font-size:1.15rem;margin:0}
+p{margin:0 0 12px;max-width:70ch}
+a{color:var(--loom)}
+.notice{border-left:4px solid var(--new);padding:8px 12px;background:var(--new-bg);max-width:none;margin:16px 0 24px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.controls{display:grid;grid-template-columns:auto 1fr;gap:12px 20px;align-items:start;margin-bottom:20px}
+.controls>span{font-weight:600;padding-top:6px}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+.opt{background:var(--sheet);border:1px solid var(--line);border-radius:4px;padding:5px 11px;min-height:36px}
+.opt:hover{border-color:var(--ink)}
+.opt[aria-pressed=true]{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
+.opt.bad{border-color:var(--warn);color:var(--warn)}
+.opt.bad[aria-pressed=true]{background:var(--warn);color:var(--sheet)}
+.opt small{font-family:var(--mono);opacity:.75;margin-right:5px}
+.stage{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(290px,1fr);gap:24px;align-items:start}
+.diagram{position:relative;background:var(--sheet);border:1px solid var(--line);padding:20px}
+.grid{position:relative;display:grid;gap:26px 22px;grid-template-columns:repeat(6,minmax(0,1fr));
+ grid-template-areas:"host host host host host host" "hp hp hp hp hp hp" ". imem tfifo . lmem lmem"
+ "events threads threads lfifo lanes lanes" "events threads threads flags lanes lanes" ". erx etx . . ."
+ "owner owner owner owner owner owner" "pins pins pins pins pins pins"}
+#wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#wires polyline{fill:none;stroke:var(--wire);stroke-width:1.5}
+#wires polyline.live{stroke:var(--live);stroke-width:4}
+.blk{position:relative;border:1.5px solid;border-radius:3px;padding:9px 8px;text-align:center;min-width:0;
+ display:flex;flex-direction:column;justify-content:center;gap:2px;font-weight:600;line-height:1.2;overflow-wrap:break-word}
+.blk span{font:400 .78rem/1.3 var(--mono);color:var(--ink)}
+.loom{background:var(--loom-bg);border-color:var(--loom);color:var(--loom)}
+.new{background:var(--new-bg);border-color:var(--new);color:var(--new)}
+.ext{background:var(--ext-bg);border-color:var(--ext);color:var(--ext);border-style:dashed}
+.blk:hover{box-shadow:0 0 0 2px currentColor}
+.blk.live{background:var(--live-bg);border-color:var(--live);color:var(--live);border-width:2.5px;padding:8px 7px}
+.picking .blk:not(.live){background:var(--sheet);border-width:1px;font-weight:400}
+.picking .blk:not(.live) span{color:var(--soft)}
+.blk[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+.blk em{font-style:normal}
+.cells{display:flex;gap:4px;justify-content:center;margin-top:6px}
+.cells i{font:400 .78rem/1 var(--mono);font-style:normal;border:1px solid currentColor;padding:5px 6px;flex:0 1 42px}
+.pinrow{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:center;margin-top:5px}
+.pinrow b{display:flex;gap:3px;align-items:center;font:400 .75rem/1 var(--mono);color:var(--ink)}
+.pinrow b::before{content:"";height:9px;width:calc(var(--n)*12px - 3px);
+ background:repeating-linear-gradient(90deg,currentColor 0 9px,transparent 9px 12px)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0;font-size:.88rem;color:var(--soft)}
+.legend i{display:inline-block;width:14px;height:14px;border:1.5px solid;vertical-align:-2px;margin-right:6px}
+.panel{background:var(--sheet);border:1px solid var(--line);padding:20px;position:sticky;top:16px}
+.tag{display:inline-block;font-size:.82rem;padding:1px 8px;border:1px solid;border-radius:3px;margin:6px 6px 10px 0}
+.tag.loom,.tag.new,.tag.ext{border-style:solid}
+.tag.warn{background:var(--warn-bg);color:var(--warn);border-color:var(--warn)}
+.tag.ok{background:var(--live-bg);color:var(--live);border-color:var(--live)}
+.rate{font:600 1.7rem/1.15 var(--mono);margin:2px 0 2px}
+.rate.no{color:var(--warn)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:12px 0;font-size:.94rem}
+dt{color:var(--soft)} dd{margin:0}
+ol.path{margin:8px 0 12px;padding-left:22px;font-size:.94rem} ol.path li{margin-bottom:4px}
+.links{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.links .opt{min-height:32px;padding:3px 9px;font-size:.88rem}
+.scroll{overflow-x:auto;border:1px solid var(--line);background:var(--sheet)}
+table{border-collapse:collapse;width:100%;font-size:.94rem}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{background:var(--ext-bg)} tbody th{font-weight:600} tr:last-child>*{border-bottom:0}
+.ours{background:var(--new-bg)} .num{font-family:var(--mono);white-space:nowrap}
+footer{padding-top:32px;padding-bottom:40px;color:var(--soft);font-size:.9rem}
+@media (max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}.panel{position:static}}
+@media (max-width:600px){
+ main,header,footer{padding-left:14px;padding-right:14px}
+ .controls{grid-template-columns:1fr;gap:6px}.controls>span{padding-top:8px}
+ .opt{min-height:44px}
+ .diagram{padding:10px}.grid{gap:16px 10px;grid-template-columns:repeat(3,minmax(0,1fr));
+ grid-template-areas:"host host host" "hp hp hp" "imem tfifo lmem" "threads threads lanes" "events lfifo lanes" "etx erx flags" "owner owner owner" "pins pins pins"}
+ .blk{font-size:.86rem;padding:8px 4px;min-height:48px}.blk.live{padding:7px 3px}.blk span{font-size:.72rem}
+ .cells i{padding:4px 3px}.cells{gap:3px}
+}
+@media print{body{background:#fff}.controls,.links{display:none}.stage{display:block}.panel{position:static;margin-top:12px}
+ .blk,.panel,tr{break-inside:avoid}.blk,.tag,.ours,thead th{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Protocol Emulator ASIC: proposed architecture</h1>
+  <p>PIO Lanes move bits. Threads make decisions. Event Units let a Thread react to a pin without a wait. Safety functions protect the bus.</p>
+  <p class="notice"><strong>Proposed design. Nothing is built yet.</strong> If this page and <a href="spec.md">spec.md</a> differ, spec.md is correct.</p>
+</header>
+<main>
+  <div class="controls">
+    <span id="lc">Clock</span>
+    <div class="row" role="group" aria-labelledby="lc" id="clocks"></div>
+    <span id="lp">Protocol</span>
+    <div class="row" role="group" aria-labelledby="lp" id="protos"></div>
+  </div>
+
+  <div class="stage">
+    <section aria-label="Block diagram">
+      <div class="diagram"><div class="grid" id="grid"><svg id="wires" aria-hidden="true"></svg></div></div>
+      <p class="legend">
+        <span><i style="background:var(--loom-bg);border-color:var(--loom)"></i>From Loom</span>
+        <span><i style="background:var(--new-bg);border-color:var(--new)"></i>New block</span>
+        <span><i style="background:var(--ext-bg);border-color:var(--ext);border-style:dashed"></i>Outside the core</span>
+        <span><i style="background:var(--live-bg);border-color:var(--live)"></i>Used by the selected protocol</span>
+      </p>
+    </section>
+    <section class="panel" id="panel" aria-live="polite" aria-label="Details"></section>
+  </div>
+
+  <h2>Pin reaction</h2>
+  <p>The time starts at the clock edge that samples the pin change. It ends when an output pin can change.</p>
+  <div class="scroll" tabindex="0" role="region" aria-label="Pin reaction table"><table>
+    <thead><tr><th scope="col">Method</th><th scope="col">Clocks</th><th scope="col" id="nsh"></th><th scope="col">Must the Program wait for the pin?</th></tr></thead>
+    <tbody id="react"></tbody></table></div>
+
+  <h2>Comparison</h2>
+  <div class="scroll" tabindex="0" role="region" aria-label="Comparison table"><table>
+    <thead><tr><td></td><th scope="col">RP2040 PIO</th><th scope="col">TI PRU (AM335x)</th><th scope="col">Loom</th><th scope="col">Our chip</th></tr></thead>
+    <tbody id="cmp"></tbody></table></div>
+  <p style="margin-top:12px">The sources are in <a href="spec.md#12-comparison">spec.md, section 12</a>. The values for our chip are targets.</p>
+</main>
+<footer>Design of Dec 8, 2026. Contest: Jane Street and Tiny Tapeout Protocol Emulator. The Baseline is Loom (thomasgilbert481/tt_um_loom, Apache-2.0). The Ethernet receiver has the structure of MarcosAsh/protocol-emulator (Apache-2.0).</footer>
+
+<script>
+"use strict";
+const B = {
+ host:{n:"Host",s:"RP2350",o:"ext",d:"The microcontroller on the demo board. It supplies the clock, loads Programs and moves data.",
+  v:[["Selects","The owner of each pin and the Feeder of each Lane"]],a:"3-architecture",sec:"3"},
+ hp:{n:"Host Port",s:"SPI, SCK ≤ clk/8",o:"loom",d:"The connection to the Host for load, configuration, data and debug.",
+  v:[["Pins","ui[4], ui[5], ui[6], uo[7]"],["Interrupt","uo[6], HOST_IRQ"],["New","Address space 6 for the Lane registers"],["Load Check","A Thread starts only if the CRC-32 of the load is correct"]],a:"710-host-registers",sec:"7.10"},
+ imem:{n:"Instruction Memory",s:"512×16",o:"loom",d:"One SRAM that contains the Programs and data of all four Threads.",
+  v:[["Load","Only when all Threads are stopped"],["Our change","March C− memory test and the Load Check"]],a:"6-blocks-from-loom",sec:"6"},
+ tfifo:{n:"Thread FIFOs",s:"4×16",o:"loom",d:"Each Thread has one FIFO in each direction to exchange data with the Host.",
+  v:[["Full or empty","The Thread stalls"]],a:"6-blocks-from-loom",sec:"6"},
+ lmem:{n:"Lane Memory",s:"32×16 latches",o:"new",d:"The small shared memory that contains the Programs of the two Lanes.",
+  v:[["Load","Also while other Programs run"],["Programs","RP2040 PIO, assembled with pioasm"]],a:"7-pio-lane",sec:"7"},
+ threads:{n:"Threads",s:"1 instruction in 4 clocks",cells:["T0","T1","T2","T3"],o:"loom",d:"Four execution contexts on one pipeline. They build frames, calculate CRCs and decide replies.",
+  v:[["Data width","16 bits"],["Timing","Deadlines in the instructions"],["Missed deadline","The Thread stops and releases its pins"],["Bit engine","CRC, NRZI, Manchester, USB and CAN stuffing"]],a:"6-blocks-from-loom",sec:"6"},
+ events:{n:"Event Units",s:"2 Matchers each",o:"new",d:"One unit for each Thread. It monitors the pins in each clock. When a pattern occurs, the Thread goes to a handler.",
+  v:[["Reaction","6–9 clocks, maximum 13"],["Edge Timestamp","Records the time of the edge, for automatic baud rate and pulse width"],["Examples","I²C START and STOP, UART break"],["Cut order","Third"]],a:"8-event-unit",sec:"8"},
+ lfifo:{n:"Lane FIFOs",s:"4×32, one Feeder",o:"new",d:"Each Lane has two FIFOs. The Host gives each Lane one Feeder: a Thread or the Host.",
+  v:[["Thread as Feeder","Fast enough for SPI at 4 clocks per bit. The 16 bits go into the two halves of a word"],["Storage","Latches"],["Host as Feeder","Runs an RP2040 program without a Thread"]],a:"36-lane-feeder",sec:"3.6"},
+ flags:{n:"Shared Flags",s:"8 bits",o:"loom",d:"Bits that Threads, Lanes and the Host use to signal each other.",
+  v:[["Our change","They are also the RP2040 IRQ flags"]],a:"37-shared-flags",sec:"3.7"},
+ lanes:{n:"PIO Lanes",s:"1 instruction in each clock",cells:["L0","L1"],o:"new",d:"Two execution contexts that run the full RP2040 PIO instruction set.",
+  v:[["Data width","32 bits"],["Deviations from RP2040","11, all in a list"],["Cut order","Second Lane fourth, last Lane fifth"]],a:"7-pio-lane",sec:"7"},
+ etx:{n:"Ethernet serializer",s:"transmit",o:"loom",d:"Sends 10BASE-T frames with preamble, Manchester code and CRC-32.",
+  v:[["Condition","A whole number of clocks for each half-bit"],["Pins","uo[1:0] while it is busy"]],a:"6-blocks-from-loom",sec:"6"},
+ erx:{n:"Ethernet receiver",s:"receive",o:"new",d:"Recovers the clock of a 10BASE-T signal, decodes the frame and checks the CRC-32. A Thread reads the words.",
+  v:[["Samples","12 for each bit, on the two clock edges"],["Condition","60 MHz only"],["Pin","ui[0]"],["Cut order","First"]],a:"9-ethernet-receiver",sec:"9"},
+ owner:{n:"Pin Owner and synchronizers",s:"one owner for each output pin",o:"new",d:"Only the owner can drive a pin. Two flip-flops synchronize each input. A Lane can bypass them for a selected pin.",
+  v:[["From Loom","Synchronizers and open drain"],["New","Pin Owner, inversion and Lane bypass"],["Owner lock","The owner cannot change while it runs"],["Violation flag","Shows a Thread or Lane that tried to drive the pin of a different owner"]],a:"35-pin-owner",sec:"3.5"},
+ pins:{n:"19 Protocol Pins",o:"ext",pins:[["8 bidirectional",8],["5 in",5],["6 out",6]],d:"The pins that Programs can read or drive.",
+  v:[["uio[7:0]","8 bidirectional, with open drain"],["ui[3:0], ui[7]","5 inputs"],["uo[5:0]","6 outputs"]],a:"34-pins",sec:"3.4"}
+};
+/* a, b, position of the wire in the shared span (0 to 1) */
+const W = [["host","hp",.5],["hp","events",.5],["hp","imem",.5],["hp","tfifo",.5],["hp","lfifo",.5],["hp","lmem",.5],["imem","threads",.5],["tfifo","threads",.5],
+ ["lmem","lanes",.5],["events","threads",.5],["threads","lfifo",.5],["lfifo","lanes",.5],["threads","flags",.5],["flags","lanes",.5],["threads","etx",.5],["etx","owner",.5],["erx","threads",.5],["erx","owner",.5],
+ ["threads","owner",.5],["lanes","owner",.5],["events","owner",.5],["owner","pins",.5]];
+const LANE = {on:["host","hp","tfifo","threads","lfifo","lanes","lmem","owner","pins"],
+ w:["host-hp","hp-tfifo","tfifo-threads","threads-lfifo","lfifo-lanes","lmem-lanes","lanes-owner","owner-pins"]};
+const THR = {on:["host","hp","tfifo","threads","imem","owner","pins"],w:["host-hp","hp-tfifo","tfifo-threads","imem-threads","threads-owner","owner-pins"]};
+const EVT = {on:[...THR.on,"events"],w:[...THR.w,"events-threads","events-owner"]};
+const ETX = {on:[...THR.on,"etx"],w:["host-hp","hp-tfifo","tfifo-threads","imem-threads","threads-etx","etx-owner","owner-pins"]};
+const ERX = {on:["erx","threads","imem","tfifo","hp","host","owner","pins"],w:["erx-threads","erx-owner","imem-threads","tfifo-threads","hp-tfifo","host-hp","owner-pins"]};
+const f = x => String(+x.toPrecision(3));
+const laneSteps = t => ["The Host puts the data in a Thread FIFO.","A Thread builds the frame and fills the Lane FIFO.",t,"The Pin Owner permits the Lane to drive its pins."];
+const thrSteps = t => ["The Host puts the data in a Thread FIFO.",t,"The Pin Owner permits the Thread to drive its pins."];
+const P = [
+ {id:"uart",o:1,n:"UART",p:LANE,r:c=>[f(c/8)+" Mbaud","8 clocks per bit"],l:"1.5625 Mbaud TX, 781 kbaud RX",s:laneSteps("The Lane runs the official RP2040 program."),x:"The commitment is 9600 to 921600 baud."},
+ {id:"spic",o:1,n:"SPI Controller",p:LANE,r:c=>[f(c/4)+" MHz","4 clocks per bit"],l:"781 kHz",s:laneSteps("The Lane drives SCK and MOSI, and samples MISO."),
+  x:c=>`The pad delay is only an estimate: 10 ns (Tiny Tapeout) to 24.2 ns (TSE, worst case). The "previous bit" Program gives an external device ${f(3000/c-24.2)} ns in the worst case. The official program gives it ${1000/c>24.2?f(1000/c-24.2)+" ns":"no time"}.`},
+ {id:"spit",o:1,n:"SPI Target",p:THR,r:c=>[f(c*1000/128)+" kHz","128 clocks per bit"],l:"390 kHz",s:thrSteps("A Thread follows the SCK of the Controller."),x:"A Lane can possibly be faster. We must measure it."},
+ {id:"i2cc",o:1,n:"I²C Controller",p:THR,r:c=>["400 kHz",f(c*2.5)+" clocks per bit"],l:"100 and 390.6 kHz",s:thrSteps("A Thread drives SCL and SDA with open drain."),x:"Pull-up resistors are on the Pmod."},
+ {id:"i2ct",o:1,n:"I²C Target",p:EVT,r:c=>["400 kHz",f(c*2.5)+" clocks per bit"],l:"100 and 400 kHz",s:["The Event Unit monitors SDA and SCL in each clock.","A START or STOP redirects the Thread, also in a byte.","The Thread receives the address and replies.","The Pin Owner permits the Thread to drive its pins."],x:"If the Event Unit is removed, the Loom Program is the backup."},
+ {id:"usb",o:2,n:"USB low-speed",p:THR,min:33,bit:c=>c/1.5,r:c=>["1.5 Mbit/s",f(c/1.5)+" clocks per bit"],l:"1.5 Mbit/s",s:thrSteps("A Thread and its bit engine do NRZI, bit stuffing and CRC."),x:"The Loom Program uses 511 of the 512 words. No other Thread can run at the same time."},
+ {id:"eth",o:2,n:"10BASE-T transmit",p:ETX,r:c=>["10 Mbit/s",f(c/20)+" clocks per half-bit"],l:"10 Mbit/s design, for a 40 MHz clock",s:["The Host puts the frame in a Thread FIFO.","A Thread sends 16-bit words to the serializer.","The serializer adds the preamble, the code and the CRC.","The signal goes out on uo[1:0]."],x:"The board needs a line driver, a transformer and a clock error of ±100 ppm or less."},
+ {id:"erx",o:2,n:"10BASE-T receive",p:ERX,only:60,r:c=>["10 Mbit/s",f(c/5)+" samples per bit"],l:"None in the Baseline",s:["The board changes the line signal to a logic level on ui[0].","The receiver locks to the preamble and decodes the bits.","A Thread reads 16-bit words and the CRC result.","The Thread gives the frame to the Host."],x:"In simulation, the algorithm lost no frame with uniform jitter of ±13.5 ns. It is not fully IEEE 802.3 compliant."},
+ {id:"spw",o:3,n:"SpaceWire",p:LANE,r:()=>["Not set","We set the rate with the Programs"],l:"None",s:laneSteps("The Lane moves the bits of the protocol."),x:"This is an Unplanned Protocol. After the RTL freeze, a public draw adds two more protocols."},
+ {id:"updi",o:3,n:"UPDI",p:EVT,r:()=>["Not set","The Controller sends a sync byte that gives the rate"],l:"None",s:["The Controller sends the sync byte 0x55 on one wire.","The Event Unit records the time of the edges.","The Thread calculates the rate and receives the instruction.","The Thread replies on the same wire."],x:"UPDI is the programming interface of new AVR chips. It is our second Unplanned Protocol."},
+ {id:"jtag",o:4,n:"JTAG, SWD",p:THR,r:c=>[f(c*1000/64)+" kHz","64 clocks per bit"],l:"781 kHz",s:thrSteps("A Thread drives the clock and data pins."),x:"The Programs come from Loom."},
+ {id:"ps2",o:4,n:"PS/2 host",p:THR,r:()=>["10–16.7 kHz","The device supplies the clock"],l:"10 and 16.7 kHz",s:["The device sends a frame to the input pins.","A Thread samples the data on each clock edge.","The Thread puts the result in its FIFO for the Host."],x:"The Program comes from Loom."},
+ {id:"can",o:4,n:"CAN",p:THR,min:100,bit:c=>c/.5,r:c=>["500 kbit/s",f(c/.5)+" clocks per bit"],l:"125 and 500 kbit/s",s:["Thread 0 sends the frame with CAN bit stuffing.","Thread 1 receives the frame and sends the ACK.","The two Threads use one TX pin."],x:"The Host gives the pin to all Threads together (owner code 7).",alt:"CAN at 250 kbit/s fits."}
+];
+const REACT = [["PIO Lane, synchronizer bypassed",2,2,"Yes"],["PIO Lane, synchronized",4,4,"Yes"],["Thread with Event Unit",6,9,"No. The maximum is 13 clocks during a memory access"],["Thread with Loom edge wait",7,10,"Yes"]];
+const CMP = [["Execution","2 blocks of 4 State Machines","2 RISC cores","4 Threads","4 Threads and 2 PIO Lanes"],
+ ["Instructions per clock, each","1","1, but memory reads take longer","1 in 4 clocks","Thread: 1 in 4 clocks. Lane: 1"],
+ ["Program storage","32 instructions in each block","8 KB for each core","512 × 16","512 × 16 and 32 × 16"],
+ ["Data supply","CPU or DMA","The core or the Arm CPU","The Host or the Thread","A Thread or the Host, for each Lane"],
+ ["Pin wait","Blocks","Polls","Blocks, with a timeout","The Event Unit does not block"],
+ ["Two writers on one pin","The highest number wins","Not compared","The last write wins","Pin Owner prevents it"],
+ ["Edge time","Count cycles in a loop","eCAP unit","Not available","Edge Timestamp in each Event Unit"],
+ ["Missed deadline","No deadlines","No deadlines","The Thread continues","The Thread releases its pins and stops"],
+ ["SPI Controller, clocks per bit","4","Not compared","64, tested","4, target"]];
+
+const $ = s => document.querySelector(s), grid = $("#grid"), NAME = {loom:"From Loom",new:"New block",ext:"Outside the core"};
+let clk = 60, sel = {t:"p",id:"spic"};
+const el = (t,c,h) => {const e=document.createElement(t); if(c) e.className=c; if(h!=null) e.innerHTML=h; return e;};
+const fits = (p,c) => p.only ? c===p.only : !p.min || p.bit(c) >= p.min;
+
+for (const [id,b] of Object.entries(B)) {
+  const e = el("button","blk "+b.o, b.n + (b.s?`<span>${b.s}</span>`:"")
+    + (b.cells?`<em class="cells">${b.cells.map(x=>`<i>${x}</i>`).join("")}</em>`:"")
+    + (b.pins?`<em class="pinrow">${b.pins.map(([t,n])=>`<b style="--n:${n}">${t}</b>`).join("")}</em>`:""));
+  e.type="button"; e.id="b-"+id; e.style.gridArea=id; e.onclick=()=>pick("b",id); grid.append(e);
+}
+const svg = $("#wires");
+for (const [a,b] of W) {const l=document.createElementNS("http://www.w3.org/2000/svg","polyline"); l.id=`w-${a}-${b}`; svg.append(l);}
+for (const c of [60,40]) {const e=el("button","opt",c===60?"60 MHz target":"40 MHz fallback"); e.type="button"; e.dataset.c=c; e.onclick=()=>{clk=c;draw();}; $("#clocks").append(e);}
+for (const p of P) {const e=el("button","opt",`<small title="Protocol order">${p.o}</small>${p.n}`); e.type="button"; e.id="p-"+p.id; e.onclick=()=>pick("p",p.id); $("#protos").append(e);}
+{const e=el("button","opt","Show all blocks"); e.type="button"; e.id="p-all"; e.onclick=()=>pick("all"); $("#protos").append(e);}
+$("#cmp").innerHTML = CMP.map(r=>`<tr><th scope="row">${r[0]}</th>${r.slice(1).map((x,i)=>`<td${i===3?' class="ours"':""}>${x}</td>`).join("")}</tr>`).join("");
+
+function pick(t,id){ sel = {t,id}; draw(); }
+function wires(){
+  const g = grid.getBoundingClientRect(), R = id => {const r=$("#b-"+id).getBoundingClientRect(); return {l:r.left-g.left,r:r.right-g.left,t:r.top-g.top,b:r.bottom-g.top};};
+  const all = Object.fromEntries(Object.keys(B).map(id=>[id,R(id)]));
+  const blocked = (a,b,[x,y,u,v]) => Object.entries(all).some(([id,r]) => id!==a && id!==b &&
+    Math.max(x,u)>r.l+1 && Math.min(x,u)<r.r-1 && Math.max(y,v)>r.t+1 && Math.min(y,v)<r.b-1);
+  for (const [a,b,k] of W) {
+    const p=all[a], q=all[b], l=$(`#w-${a}-${b}`), x0=Math.max(p.l,q.l), x1=Math.min(p.r,q.r), y0=Math.max(p.t,q.t), y1=Math.min(p.b,q.b);
+    let c;
+    if (x1-x0>4) {const x=x0+(x1-x0)*k; c = p.b<=q.t ? [x,p.b,x,q.t] : [x,p.t,x,q.b];}
+    else if (y1-y0>4) {const y=y0+(y1-y0)*k; c = p.r<=q.l ? [p.r,y,q.l,y] : [p.l,y,q.r,y];}
+    l.style.display = c ? "" : "none";
+    if (!c) continue;
+    /* If a block is in the way (phone layout), go around its left side. If that is not possible, hide the wire. */
+    if (blocked(a,b,c)) {
+      if (p.l<2 && q.l<2) {const y=(p.t+p.b)/2, v=(q.t+q.b)/2; c=[0,y,-5,y,-5,v,0,v];}
+      else {l.style.display="none"; continue;}
+    }
+    l.setAttribute("points",c.map(n=>n.toFixed(1)).join(" "));
+  }
+}
+function draw(){
+  const p = sel.t==="p" && P.find(x=>x.id===sel.id), on = new Set(p?p.p.on:[]), w = new Set(p?p.p.w:[]);
+  grid.classList.toggle("picking",!!p);
+  for (const id in B) {const e=$("#b-"+id); e.classList.toggle("live",on.has(id)); e.setAttribute("aria-pressed",sel.t==="b"&&sel.id===id);}
+  for (const [a,b] of W) $(`#w-${a}-${b}`).setAttribute("class", w.has(a+"-"+b)?"live":"");
+  document.querySelectorAll("#clocks .opt").forEach(e=>e.setAttribute("aria-pressed",+e.dataset.c===clk));
+  for (const q of P) {const e=$("#p-"+q.id); e.setAttribute("aria-pressed",q===p); const bad=!fits(q,clk); e.classList.toggle("bad",bad); e.title = bad?"Does not fit at 40 MHz":"";}
+  $("#p-all").setAttribute("aria-pressed",sel.t==="all");
+  $("#nsh").textContent = `Time at ${clk} MHz`;
+  $("#react").innerHTML = REACT.map(([n,a,b,q])=>`<tr><th scope="row">${n}</th><td class="num">${a===b?a:a+"–"+b}</td><td class="num">${a===b?f(a*1e3/clk):f(a*1e3/clk)+"–"+f(b*1e3/clk)} ns</td><td>${q}</td></tr>`).join("");
+  panel(p); wires();
+}
+function panel(p){
+  const box = $("#panel");
+  if (p) {
+    const [r,s] = p.r(clk), ok = fits(p,clk), x = typeof p.x==="function"?p.x(clk):p.x;
+    box.innerHTML = `<h3>${p.n}</h3><span class="tag">Order ${p.o} of 4</span><span class="tag ${!ok?"warn":p.o===3?"":"ok"}">${ok?(p.o===3?"Rate not set":`Expected to fit at ${clk} MHz`):`Does not fit at ${clk} MHz`}</span>
+     <div class="rate${ok?"":" no"}">${r}</div><div>${s}</div>
+     ${ok?"":p.only?`<p style="margin-top:8px">The receiver operates only at ${p.only} MHz. We remove it before we change to the fallback clock.</p>`:`<p style="margin-top:8px">The Loom Program needs a minimum of ${p.min} clocks per bit. In the fallback, this rate is possible only at 60 MHz in the typical corner. ${p.alt||""}</p>`}
+     <ol class="path">${p.s.map(t=>`<li>${t}</li>`).join("")}</ol>
+     <dl><dt>Loom, tested at 50 MHz</dt><dd>${p.l}</dd><dt>Our chip</dt><dd>Target, not tested</dd></dl><p>${x}</p>
+     <a href="spec.md#4-protocol-requirements">spec.md, section 4</a>`;
+  } else if (sel.t==="b") {
+    const b = B[sel.id], use = P.filter(q=>q.p.on.includes(sel.id));
+    box.innerHTML = `<h3>${b.n}</h3><span class="tag ${b.o}">${NAME[b.o]}</span><p>${b.d}</p>
+     <dl>${b.v.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>
+     ${use.length?`<div>Protocols that use this block:</div><div class="links">${use.map(q=>`<button type="button" class="opt" data-p="${q.id}">${q.n}</button>`).join("")}</div>`:""}
+     <a href="spec.md#${b.a}">spec.md, section ${b.sec}</a>`;
+    box.querySelectorAll("[data-p]").forEach(e=>e.onclick=()=>{pick("p",e.dataset.p); $("#p-"+e.dataset.p).focus();});
+  } else {
+    box.innerHTML = `<h3>The full chip</h3><p style="margin-top:8px">Select a block to see its function. Select a protocol to see its path.</p>
+     <dl><dt>Clock</dt><dd>60 MHz in all corners. The fallback is 40 MHz in all corners and 60 MHz typical</dd><dt>Process</dt><dd>IHP 130 nm CMOS5L, 8x4 tiles</dd>
+     <dt>Estimated area</dt><dd>69–78% of the tiles</dd><dt>Scope decision</dt><dd>Dec 23, 2026</dd><dt>Cut order</dt><dd>Ethernet receiver, clock target, Event Units, second Lane, last Lane</dd></dl>
+     <a href="spec.md#5-system-requirements">spec.md, section 5</a>`;
+  }
+}
+draw();
+new ResizeObserver(wires).observe(grid);
+addEventListener("beforeprint",wires);
+</script>
+</body>
+</html>

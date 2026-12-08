@@ -1,5 +1,7 @@
 # Scorecard
 
+> **Dec 7:** now used for our chip vs Loom (measured) plus the other designs (self-reported). See the Dec 7 amendment below.
+
 **Frozen on Dec 4, 2026, before any Tier-2 run.** Changing a weight or a formula after Tier 2 starts needs a new dated section below that says why, and every score must be recomputed under both versions. This pre-registration is what keeps the scorecard from bending toward a favourite.
 
 Every run produces one metrics JSON per repo. Two views are computed from the same JSON.
@@ -24,7 +26,7 @@ Applies to all 7 repos and to our own chip. Weights follow the competition's sta
 
 **Workload C pass** = fraction of adversarial cases where the design either handles the fault per spec or recovers after reset, with no hang.
 
-**RP2040 compatibility** (runs unmodified RP2040 PIO Programs natively or through a translator) is a **badge, not points**. See [open-questions.md](open-questions.md) if it should add points; that must be decided before Tier 2.
+**RP2040 compatibility** (runs unmodified RP2040 PIO Programs natively or through a translator) is a **badge, not points**. It adds no points (closed question 11).
 
 ## Baseline fitness: "how good a starting point is this for us?"
 
@@ -59,6 +61,25 @@ This does not change any weight or formula. Loom was picked as the **provisional
 Workload D (the order-book application) runs on our chip only and is **not scored** here.
 
 **Unplanned Protocols named, Dec 5:** SpaceWire and MIPI RFFE. SENT and TM1637 were dropped because Loom already ships Programs for both. The choice was made before any Tier-2 run, so pre-registration holds. The Flexibility formula is unchanged.
+
+## Amendment, Dec 7, 2026: Scorecard becomes part of our suite
+
+Weights and formulas are unchanged. What changes is who is scored and how:
+
+- **Tier 2 is dropped.** Loom is settled as the Baseline (ADR 0005). The Baseline-fitness view is retired and kept above as history; it was never computed.
+- **Judge view, measured rows:** our chip and Loom. Both are run through the same suite, with the same seeds, tool versions and Adapter contract. Loom is run first, as the stand-in DUT, and becomes the reference row.
+- **Judge view, self-reported rows:** TSE, MarcosAsh, Rishadd, AstraPIO, mini_kraken (and fpga_pio where it has data). These are filled from their own claims, labelled "self-reported, not re-run" and drawn dashed. They are never mixed into a measured total.
+- **Where it shows:** on the DV dashboard, beside the testplanner report and Coverview ([tooling.md](tooling.md#dv-dashboard)). It is regenerated on every main push from `metrics/<dut>.json`.
+- **Verification truthfulness for our chip** = the Mutation Score of our suite on our RTL. For Loom, it is the Mutation Score of Loom's own suite (99.9% self-reported, re-run by us where time allows).
+
+## Amendment, Dec 8, 2026: sign-off from CI files, UPDI and Drawn Protocols
+
+Weights and formulas are unchanged.
+
+- **Sign-off of the other designs** now comes from the files that the Tiny Tapeout flow writes in CI. Label these values "CI file, not re-run". [evidence](../evidence/README.md#sign-off-files) lists the runs.
+- **UPDI replaces MIPI RFFE** as the second Unplanned Protocol. The RFFE specification is only for members of the MIPI Alliance, so no published source can judge the result. Loom, TSE, MarcosAsh and Rishadd do not have UPDI. We made this change before any scored run.
+- **Drawn Protocols are not scored.** The Flexibility formula uses SpaceWire and UPDI only. We report the two Drawn Protocols separately.
+- **Measured rows:** our chip uses the submitted build, not the Compatibility Build.
 
 ## Outputs
 

@@ -1,0 +1,463 @@
+# Map from each bench to its specification, RTL, model and testpoints.
+# The block map page and the testplan check use this file.
+#
+# testpoints: this bench decides the result. Each testpoint of spec.md section 13 is in one list only.
+# also:       this bench tests a part of the testpoint.
+# status:     rtl    planned | loom (file comes from Loom) | stub | ready
+#             model  planned | ready | confirmed (an external source agrees)
+#             bench  planned | ready | passed
+# owner:      null until question 43 has an answer.
+
+version: 1
+
+benches:
+  - id: lane_sm
+    level: 1
+    spec: "7.2 to 7.7"
+    bench: test/verif/level1/block/lane_sm
+    rtl:
+      - {file: src/rtl/lanes/lane_sm.sv, status: stub}
+      - {file: src/rtl/lanes/lane_clkdiv.sv, status: stub}
+      - {file: src/rtl/lanes/lane_exec.sv, status: stub}
+      - {file: src/rtl/lanes/lane_shift.sv, status: stub}
+      - {file: src/rtl/lanes/lane_pinmap.sv, status: stub}
+    model: [golden/blocks/lane_isa.py, golden/blocks/lane_sm.py]
+    testpoints: [LANE-01, LANE-02, LANE-03, LANE-04, LANE-05, LANE-08, LANE-09, LANE-11, LANE-13, LANE-15, LANE-20]
+    also: [LANE-07, LANE-14]
+    linear: PER2-71
+    due: 2026-12-16
+    status: {model: planned, bench: planned}
+    owner: null
+
+  - id: lane_pair
+    level: 1
+    spec: "7"
+    bench: test/verif/level1/block/lane_pair
+    rtl:
+      - {file: src/rtl/lanes/lane_pair.sv, status: stub}
+      - {file: src/rtl/lanes/lane_regs.sv, status: stub}
+      - {file: src/rtl/lanes/lane_mem.sv, status: stub}
+      - {file: src/rtl/lanes/lane_fifo.sv, status: stub}
+    model: [golden/blocks/lane_pair.py, golden/blocks/lane_regs.py]
+    testpoints: [LANE-06, LANE-07, LANE-21]
+    also: [LANE-14, LANE-16]
+    linear: PER2-72
+    due: 2026-12-18
+    status: {model: planned, bench: planned}
+    owner: null
+
+  - id: lane_feeder
+    level: 1
+    spec: "3.6, 7.7"
+    bench: test/verif/level1/block/lane_feeder
+    rtl:
+      - {file: src/rtl/lanes/lane_feeder.sv, status: stub}
+    model: [golden/blocks/feeder.py]
+    testpoints: [LANE-17]
+    linear: PER2-72
+    due: 2026-12-18
+    status: {model: planned, bench: planned}
+    owner: null
+
+  - id: shared_flags
+    level: 1
+    spec: "3.7"
+    bench: test/verif/level1/block/shared_flags
+    rtl:
+      - {file: src/rtl/pins/shared_flags.sv, status: stub}
+    model: [golden/blocks/flags.py]
+    testpoints: [LANE-14]
+    linear: PER2-72
+    due: 2026-12-18
+    status: {model: planned, bench: planned}
+    owner: null
+
+  - id: evt_unit
+    level: 1
+    spec: "8"
+    bench: test/verif/level1/block/evt_unit
+    rtl:
+      - {file: src/rtl/events/evt_unit.sv, status: stub}
+      - {file: src/rtl/events/evt_matcher.sv, status: stub}
+    model: [golden/blocks/event_unit.py]
+    testpoints: [EVT-01, EVT-04, EVT-05, EVT-11]
+    also: [EVT-07]
+    linear: PER2-75
+    due: 2026-12-21
+    status: {model: planned, bench: planned}
+    owner: null
+
+  - id: pin_owner
+    level: 1
+    spec: "3.5"
+    bench: test/verif/level1/block/pin_owner
+    rtl:
+      - {file: src/rtl/pins/pin_owner.sv, status: stub}
+      - {file: src/rtl/pins/loom_pins.v, status: loom}
+      - {file: src/rtl/pins/loom_sync.v, status: loom}
+    model: [golden/blocks/pins.py]
+    testpoints: [LANE-12, SAFE-01, SAFE-02]
+    also: [LANE-11]
+    linear: PER2-75
+    due: 2026-12-21
+    status: {model: planned, bench: planned}
+    owner: null
+
+  - id: eth_rx
+    level: 1
+    spec: "9"
+    bench: test/verif/level1/block/eth_rx
+    rtl:
+      - {file: src/rtl/ethernet/eth_rx.sv, status: stub}
+      - {file: src/rtl/ethernet/eth_rx_sample.sv, status: stub}
+      - {file: src/rtl/ethernet/eth_rx_clock.sv, status: stub}
+      - {file: src/rtl/ethernet/eth_rx_frame.sv, status: stub}
+    model: [golden/blocks/eth_rx.py]
+    testpoints: [ERX-01, ERX-02, ERX-03, ERX-04, ERX-05, ERX-06, ERX-07]
+    linear: PER2-76
+    due: 2026-12-23
+    status: {model: planned, bench: planned}
+    owner: null
+
+  - id: loom_core
+    level: 1
+    spec: "6, 8.3, 10.2"
+    bench: test/verif/level1/block/loom_core
+    rtl:
+      - {file: src/rtl/threads/loom_core.v, status: loom}
+      - {file: src/rtl/threads/loom_decode.v, status: loom}
+      - {file: src/rtl/threads/loom_regfile.v, status: loom}
+      - {file: src/rtl/threads/loom_alu.v, status: loom}
+      - {file: src/rtl/threads/loom_timer.v, status: loom}
+      - {file: src/rtl/threads/loom_be.v, status: loom}
+      - {file: src/rtl/threads/loom_fifo.v, status: loom}
+      - {file: src/rtl/ethernet/loom_etx.v, status: loom}
+    model: [golden/threads/]
+    testpoints: [EVT-02, EVT-03, EVT-06, EVT-07, EVT-09, SAFE-03, SAFE-05]
+    linear: PER2-77
+    due: 2026-12-23
+    status: {model: planned, bench: planned}
+    owner: null
+
+  - id: thread_fault
+    level: 1
+    spec: "10.2"
+    bench: test/verif/level1/block/thread_fault
+    rtl:
+      - {file: src/rtl/safety/thread_fault.sv, status: stub}
+    model: [golden/blocks/fault.py]
+    testpoints: [SAFE-04]
+    also: [SAFE-05]
+    linear: PER2-78
+    due: 2026-12-27
+    status: {model: planned, bench: planned}
+    owner: null
+
+  - id: load_check
+    level: 1
+    spec: "10.3"
+    bench: test/verif/level1/block/load_check
+    rtl:
+      - {file: src/rtl/safety/load_check.sv, status: stub}
+    model: [golden/blocks/load_check.py]
+    testpoints: [SAFE-07, SAFE-08]
+    linear: PER2-78
+    due: 2026-12-27
+    status: {model: planned, bench: planned}
+    owner: null
+
+  - id: host_port
+    level: 1
+    spec: "6"
+    bench: test/verif/level1/block/host_port
+    rtl:
+      - {file: src/rtl/host/loom_spi_host.v, status: loom}
+      - {file: src/rtl/host/loom_host_ctl.v, status: loom}
+    model: [golden/blocks/host_regs.py]
+    testpoints: []
+    linear: PER2-78
+    due: 2026-12-27
+    status: {model: planned, bench: planned}
+    owner: null
+
+  - id: loom_imem
+    level: 1
+    spec: "6"
+    bench: test/verif/level1/block/loom_imem
+    rtl:
+      - {file: src/rtl/threads/loom_imem.v, status: loom}
+      - {file: src/rtl/threads/loom_imem_macro.v, status: loom}
+      - {file: src/rtl/threads/imem_mbist.sv, status: planned}
+    model: [golden/threads/memory.py]
+    testpoints: []
+    linear: PER2-77
+    due: 2027-01-05
+    status: {model: planned, bench: planned}
+    owner: null
+
+  - id: chip
+    level: 1
+    spec: "3, 14"
+    bench: test/verif/level1/cosim
+    rtl:
+      - {file: src/rtl/top/loom_top.v, status: loom}
+    model: [golden/chip/chip.py]
+    testpoints: [LANE-10, LANE-16]
+    also: [LANE-17]
+    linear: PER2-78
+    due: 2026-12-27
+    status: {model: planned, bench: planned}
+    owner: null
+
+  - id: compat
+    level: 1
+    spec: "6"
+    bench: third_party/loom
+    testpoints: [EVT-08, SAFE-09]
+    due: 2026-12-23
+    status: {bench: planned}
+    owner: null
+
+  - id: pio_examples
+    level: 2
+    spec: "4"
+    bench: test/verif/level2/pio_examples
+    testpoints: [LANE-18]
+    linear: PER2-73
+    due: 2026-12-30
+    status: {bench: planned}
+    owner: null
+
+  - id: uart
+    level: 2
+    spec: "4"
+    bench: test/verif/level2/uart
+    testpoints: []
+    also: [SAFE-06]
+    linear: PER2-73
+    due: 2026-12-30
+    status: {bench: planned}
+    owner: null
+
+  - id: spi
+    level: 2
+    spec: "4"
+    bench: test/verif/level2/spi
+    testpoints: []
+    also: [LANE-17, SAFE-06]
+    linear: PER2-73
+    due: 2026-12-30
+    status: {bench: planned}
+    owner: null
+
+  - id: i2c
+    level: 2
+    spec: "4"
+    bench: test/verif/level2/i2c
+    testpoints: [EVT-10]
+    also: [SAFE-06]
+    linear: PER2-73
+    due: 2026-12-30
+    status: {bench: planned}
+    owner: null
+
+  - id: usb_ls
+    level: 2
+    spec: "4"
+    bench: test/verif/level2/usb_ls
+    testpoints: [SAFE-06]
+    linear: PER2-80
+    due: 2026-12-30
+    status: {bench: planned}
+    owner: null
+
+  - id: eth10
+    level: 2
+    spec: "4"
+    bench: test/verif/level2/eth10
+    testpoints: [ERX-08]
+    also: [SAFE-06]
+    linear: PER2-80
+    due: 2026-12-30
+    status: {bench: planned}
+    owner: null
+
+  - id: spacewire
+    level: 2
+    spec: "4"
+    bench: test/verif/level2/spacewire
+    testpoints: []
+    linear: PER2-80
+    due: 2027-01-08
+    status: {bench: planned}
+    owner: null
+
+  - id: updi
+    level: 2
+    spec: "4"
+    bench: test/verif/level2/updi
+    testpoints: []
+    linear: PER2-80
+    due: 2027-01-08
+    status: {bench: planned}
+    owner: null
+
+  - id: drawn
+    level: 2
+    spec: "4"
+    bench: test/verif/level2/drawn
+    testpoints: []
+    linear: PER2-80
+    status: {bench: planned}
+    owner: null
+
+  - id: jtag
+    level: 2
+    spec: "4"
+    bench: test/verif/level2/jtag
+    testpoints: []
+    linear: PER2-80
+    status: {bench: planned}
+    owner: null
+
+  - id: swd
+    level: 2
+    spec: "4"
+    bench: test/verif/level2/swd
+    testpoints: []
+    linear: PER2-80
+    status: {bench: planned}
+    owner: null
+
+  - id: ps2
+    level: 2
+    spec: "4"
+    bench: test/verif/level2/ps2
+    testpoints: []
+    linear: PER2-80
+    status: {bench: planned}
+    owner: null
+
+  - id: can
+    level: 2
+    spec: "4"
+    bench: test/verif/level2/can
+    testpoints: []
+    linear: PER2-80
+    status: {bench: planned}
+    owner: null
+
+  - id: host_workflow
+    level: 3
+    spec: "4, 5"
+    bench: test/verif/level3/host_workflow
+    testpoints: []
+    due: 2027-01-08
+    status: {bench: planned}
+    owner: null
+
+  - id: concurrent
+    level: 3
+    spec: "4, 5"
+    bench: test/verif/level3/concurrent
+    testpoints: []
+    due: 2027-01-08
+    status: {bench: planned}
+    owner: null
+
+  - id: workload_a
+    level: 3
+    spec: "4, 5"
+    bench: test/verif/level3/workload_a
+    testpoints: []
+    due: 2027-01-08
+    status: {bench: planned}
+    owner: null
+
+  - id: workload_b
+    level: 3
+    spec: "4, 5"
+    bench: test/verif/level3/workload_b
+    testpoints: []
+    due: 2027-01-08
+    status: {bench: planned}
+    owner: null
+
+  - id: workload_c
+    level: 3
+    spec: "4, 5"
+    bench: test/verif/level3/workload_c
+    testpoints: []
+    due: 2027-01-08
+    status: {bench: planned}
+    owner: null
+
+  - id: workload_d
+    level: 3
+    spec: "4, 5"
+    bench: test/verif/level3/workload_d
+    testpoints: []
+    due: 2027-01-08
+    status: {bench: planned}
+    owner: null
+
+  - id: workload_e
+    level: 1
+    spec: "5.2"
+    bench: test/verif/level1/workload_e
+    testpoints: []
+    also: [EVT-06, LANE-10]
+    linear: PER2-93
+    due: 2026-12-30
+    status: {bench: planned}
+    owner: null
+
+  - id: workload_f
+    level: 2
+    spec: "8.2"
+    bench: test/verif/level2/workload_f
+    testpoints: []
+    also: [EVT-11]
+    due: 2027-01-05
+    status: {bench: planned}
+    owner: null
+
+  - id: workload_g
+    level: 2
+    spec: "4"
+    bench: test/verif/level2/workload_g
+    testpoints: []
+    due: 2027-01-05
+    status: {bench: planned}
+    owner: null
+
+  - id: workload_h
+    level: 3
+    spec: "4, 5"
+    bench: test/verif/level3/workload_h
+    testpoints: []
+    due: 2027-01-08
+    status: {bench: planned}
+    owner: null
+
+  - id: workload_i
+    level: 3
+    spec: "5.3"
+    bench: test/verif/level3/workload_i
+    testpoints: []
+    due: 2027-01-05
+    status: {bench: planned}
+    owner: null
+
+  - id: workload_j
+    level: 3
+    spec: "3.5, 4"
+    bench: test/verif/level3/workload_j
+    testpoints: []
+    due: 2027-01-08
+    status: {bench: planned}
+    owner: null
+
+# These testpoints need real hardware and have no bench.
+hardware:
+  - {testpoint: LANE-19, reference: real RP2040 or RP2350, linear: PER2-81}

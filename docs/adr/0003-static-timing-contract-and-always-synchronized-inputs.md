@@ -1,14 +1,30 @@
-# A static Timing Contract and always-synchronized inputs
+---
+status: accepted. Amended Dec 7, 2026 for PIO Lanes, and Dec 8 for the Ethernet receiver
+---
 
-Every instruction has a fixed, documented cycle cost, held in the machine-readable ISA table. Every Protocol Pin input goes through a two-flip-flop synchronizer with no bypass, and that latency is part of the Timing Contract. We did not require "every instruction is one cycle" (the RP2040 rule) because it would force a combinational Instruction Memory read and rule out an SRAM macro. A static per-opcode cost keeps timing fully deterministic, lets the assembler compute it, and is provable with SymbiYosys. We did not offer an RP2040-style synchronizer bypass because it brings metastability risk, unconstrained input paths in static timing analysis, and more gate-level sim cases, all to gain a slightly faster SPI sample point.
+# A static Timing Contract and synchronized inputs
+
+Each instruction has a constant and documented clock cost. A Thread instruction takes one or two slots. A Lane instruction takes one machine cycle and its delay.
+
+Each Protocol Pin input goes through two flip-flops. Threads and Event Units always use this synchronizer. PIO Lanes can bypass it for each pin, and the bypass is off after reset.
+
+**Reason for the bypass.** The official RP2040 SPI program samples MISO one clock after SCK falls. With the synchronizer, it reads the previous bit. Without the bypass, the program without changes cannot run at 4 clocks per bit ([spec.md section 7.8](../spec.md#78-spi-at-4-clocks-per-bit)).
+
+**The bypass is for compatibility, not for real devices.** With the synchronizer on, the same instructions read the previous bit. The device then has 3 clocks and not 1 clock. If the pads are as slow as the TSE estimate, only this method gives a device sufficient time at 60 MHz.
+
+**The Ethernet receiver** samples one pin on the two clock edges. Each edge has its own two flip-flops, so this input is also synchronized.
 
 ## Considered options
 
-- **Strictly one cycle per instruction.** Simplest for programmers, but it ties the ISA to flip-flop Instruction Memory.
-- **Timer-scheduled pin changes (XMOS-style timed ports).** Decouples timing from instruction count, but the area and spec cost is too high for the Jan 8, 2027 freeze.
-- **Synchronizer bypass per State Machine.** Rejected for the reasons above.
+- **The adjustable sample delay of TSE.** Rejected. A delay gives an older sample. The Lane can get the same result with an `in` instruction at a different clock.
+
+- **One clock for each instruction, as on the RP2040.** Rejected for Threads, because the SRAM read takes one clock. Lanes use this rule.
+- **Bypass for all inputs.** Rejected. It adds a metastability risk, input paths without constraints and more gate-level tests.
+- **No bypass.** This was the first decision (Dec 2). We changed it for the Lanes on Dec 7.
+- **Pin changes at a timer value.** The first decision rejected this function because of its cost. Loom already has it as the deadline pin write.
 
 ## Consequences
 
-- SPI Controller Programs sample MISO two cycles later. Committed SPI SCK is capped at clk/4.
-- If flip-flop Instruction Memory wins the Dec 11 experiment, every cost may end up as 1. The contract wording still holds.
+- Use the bypass only for inputs that follow a clock from our chip.
+- Bypassed inputs need an input constraint in the timing analysis and their own gate-level tests.
+- The maximum SPI Controller clock is clk/4.

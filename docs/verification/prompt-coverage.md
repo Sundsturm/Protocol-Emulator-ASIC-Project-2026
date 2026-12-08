@@ -1,72 +1,78 @@
-# Coverage of the "three-tier verification framework" prompt
+# Map from tiers to Verification Levels
 
-On Dec 5, 2026 we checked a generic three-tier verification prompt against these docs. Each prompt item is mapped to one of four outcomes:
-- **Covered:** already in the docs (where).
-- **Decided:** settled on Dec 5 (D1–D11, recorded in methodology and tooling).
-- **Not adopted:** the prompt's version conflicts with our facts (why).
-- **Open:** tracked in [open-questions.md](open-questions.md) (#).
+On Dec 5, 2026, we compared a general "three-tier verification framework" prompt with our plan. This file shows where each part of that prompt is in our documents. The plan of the levels is in [levels.md](levels.md).
 
-The prompt's "Tier 1/2/3" are called **ISA level / Pin level / Application level** here, because "Tier" already names Candidate selection.
+We use the word "Level" for a layer of our tests. The word "tier" was also in use for the selection of Candidates.
 
-## Prompt assumptions that differ from our design
+## Division
 
-| Prompt says | Our facts | Outcome |
-|---|---|---|
-| DUT is RP2040-style PIO microcode, 32-instruction RAM, side-set, 24 GPIO | Baseline is Loom: its own ~60-op ISA, 512×16 SRAM, 4-thread barrel, 19 Protocol Pins | Not adopted: the docs follow Loom (ADR 0005) |
-| "Inspect the existing RTL first" | We have no RTL of our own; Loom is transplanted Dec 10 | Covered: README timeline |
-| 50 MHz system clock | Must-close 50 MHz, or Loom's measured clock if ≥ 40 MHz | Decided (ADR 0005); open #18 |
-| `libitch.so` (Essenceia) generates ITCH frames | Essenceia's ITCH library only decodes; we generate from its layout XML | Not adopted as written; covered: methodology §6a |
-| itch-book is the golden order book | — | Decided D5; open #26 (incremental-update spike) |
+| Tier in the prompt | Our Level | Question | Reference | Command |
+|---|---|---|---|---|
+| Tier 1 | **Level 1 Instruction** | Does each block and each instruction operate correctly in each clock? | Datasheet, Expected Results, Behavioural Models | `make level1` |
+| Tier 2 | **Level 2 Protocol** | Does each protocol agree with its specification, also with faults? | Judges, external bus models, sigrok | `make level2`, `make sigrok` |
+| Tier 3 | **Level 3 System** | Does the chip operate correctly with the Host, many protocols and an application? | Reference order book, limits in `spec.md` | `make level3` |
 
-## ISA level (prompt Tier 1)
+## Level 1 Instruction (tier 1)
 
-| Prompt item | Outcome |
+| Item in the prompt | Our plan |
 |---|---|
-| Cycle-accurate Python golden model running the same binary | Decided D3: reuse Loom's independent model and `test/test_cosim.py` (every-cycle full-state compare) |
-| rp2040pio-docs-style decoupled observers (PC, FIFO, GPIO, IRQ) | Decided D3: thin observer layer for pins, pin directions, FIFO levels and stalls (IRQ only if Loom has one) |
-| Cycle-by-cycle equivalence on pins, pindirs, FIFO levels, stall flags | Covered by Loom's cosim; observers add traces and coverage |
-| Verilator + FST tracing | Decided D4: Verilator + FST primary; Icarus for SDF GL and cross-check. Open #23 |
+| Cycle-accurate Python model with the same binary | Threads: Loom `loomsim`, after the [audit](../golden-model/golden-model.md#72-audit-of-loomsim). PIO Lanes: [our own model](../golden-model/golden-model.md#6-pio-lane-block) |
+| Separate observers for PC, FIFO, GPIO and IRQ | One [Monitor](organization.md#3-shared-agents) for each interface: pins, directions, FIFO levels, stalls, waits, flags and `HOST_IRQ` |
+| Comparison of pins, directions, FIFO levels and stalls in each clock | Loom `test/test_cosim.py`, and the same method for the Lanes |
+| First test with a small toggle or shift Program | Loom co-simulation already does this. First run it with Verilator (question 23) |
+| Verilator with FST waveforms | Yes. Icarus does the gate-level simulation with SDF |
 
-## Pin level (prompt Tier 2)
+We add the [Shared Bug test](../golden-model/golden-model.md#step-3-shared-bug-test), which is not in the prompt.
 
-| Prompt item | Outcome |
+## Level 2 Protocol (tier 2)
+
+| Item in the prompt | Our plan |
 |---|---|
-| UART 115.2 kbps – 3 Mbps | Decided D1: committed to 921600; 3 Mbps measured, not committed |
-| SPI modes 0–3 up to 25 MHz | Decided D1: both roles, modes 0–3, SCK ≤ clk/4. 25 MHz not adopted (breaks 2-FF input sync and clk/4) |
-| I²C 100/400 kHz, ACK/NACK, stretching | Covered: required matrix (scorecard) |
-| I²C open-drain multi-master arbitration | Decided D1 + D7: multi-controller arbitration-loss case added (stretch) |
-| 10BASE-T Manchester, preamble/SFD, CRC32, fractional 2.5-cycle half-bit | Decided D1 (stretch, Loom's `eth_tx` / `tenbaset_link*`); open #25 (fractional timing, wiring) |
-| USB 1.1 Low-Speed 1.5 Mbps | Decided D1 (stretch, Loom's `usb_ls_device`) |
-| USB 1.1 Full-Speed 12 Mbps | Not adopted: about 4 cycles per bit breaks the input-sync rule |
-| cocotbext UART/SPI/I²C BFMs | Covered: methodology §1 (G1) |
-| Custom BFMs for 10BASE-T and USB | Open #27 (reference request first) |
-| Back-to-back microbursts at minimum inter-frame gap | Decided D7: added to Workload C |
-| Host RX-FIFO backpressure / stalls mid-packet | Decided D7: added to Workload C |
-| Clock-divider jitter | Decided D7: divider sweep added to Workload C; clock-ratio sweep already in §5 |
-| `sigrok-cli` post-run decode, cross-checked against BFM logs | Decided D11 (G3 observer, `make sigrok`); open #24 (FST→VCD, decoder availability) |
+| UART from 115.2 kbit/s to 3 Mbit/s | Commitment: 9600 to 921600 baud. We measure 3 Mbit/s |
+| SPI modes 0–3, to 25 MHz | Commitment: modes 0–3 and the two roles. The limit for a Controller is clk/4, which is 15 MHz |
+| I²C at 100 and 400 kHz, with ACK, NACK and stretching | Yes |
+| I²C with many Controllers | Stretch: a test in which one Controller loses the arbitration |
+| 10BASE-T with a half-bit of 2.5 clocks | Transmit with 3 clocks for each half-bit at 60 MHz. Receive with 12 samples for each bit |
+| USB low-speed at 1.5 Mbit/s | Yes, second in the protocol order |
+| USB full-speed at 12 Mbit/s | No. At 60 MHz, 5 clocks per bit are not sufficient to receive and decode |
+| cocotbext models for UART, SPI and I²C | Yes |
+| Bus models for 10BASE-T and USB | Question 27 |
+| Bursts with the minimum frame gap | Level 2 for one protocol, Workload C for many |
+| A Host that does not read the RX FIFO | Workload C (Level 3) |
+| Clock divider jitter | Divider sweep in Level 2, and a clock sweep |
+| sigrok decode after each run | Yes, as a second observer. 10BASE-T and SpaceWire have no decoder |
 
-## Application level (prompt Tier 3)
+## Level 3 System (tier 3)
 
-| Prompt item | Outcome |
+| Item in the prompt | Our plan |
 |---|---|
-| Order book only in the testbench, never in RTL | Covered: methodology §6a |
-| ITCH 5.0 microbursts: Add Order, Order Executed, Order Cancel, Trade | Covered (Workload D); Order Cancel added to the message subset alongside Order Delete |
-| ITCH framed in 10BASE-T frames or SPI bursts | Covered: SPI in. Decided D6: relay out over UART or 10BASE-T |
-| Golden itch-book from the generated stream | Decided D5 |
-| DUT path: bytes → chip → pins → BFM recovers → second itch-book | Decided D6: relay mode |
-| 100% deterministic state equivalence, zero dropped or corrupted messages | Decided D6 (relay pass criterion); determinism rule in §6 |
-| "FINOS-style" | Covered: FINOS Perspective dashboard (§6a) |
+| Order book only in the testbench | Yes ([Workload D](market-engine.md#5-workload-d-tick-to-trade-and-relay)) |
+| ITCH 5.0 bursts: Add Order, Executed, Cancel, Trade | Yes, and also Order Delete |
+| ITCH in 10BASE-T frames or SPI bursts | Input through SPI. Relay output through UART or 10BASE-T |
+| Essenceia `libitch.so` generates the frames | No. That library only decodes. We generate the frames from its XML layout |
+| Reference order book with itch-book | Yes (question 26) |
+| A second order book from the recovered bytes | Yes, in relay mode |
+| No lost message and no incorrect message | Pass condition of relay mode |
+| "FINOS-style" display | FINOS Perspective for the replay page, and the Trading view of the [Emulator](../emulator/emulator.md) |
 
-## Deliverables
+## Design and deliverables
 
-| Prompt item | Outcome |
+| Item in the prompt | Our plan |
 |---|---|
-| Directory tree `tb/`, `sim/`, `scripts/`, `firmware/` | Decided D10: keep Loom's layout (`test/` for TT gl_test, `firmware/`) plus `verif/` |
-| `make sim_tier1/2/3`, `sigrok_verify`, `coverage` | Decided D10: `make isa`, `make pin`, `make app`, `make sigrok`, `make coverage`, `make dashboard`, wrapping FuseSoC |
-| Scaffold ISA level first, verified on a toggle/shift Program | Covered by reuse: Loom's cosim already does this; first task after transplant is running it under Verilator (#23) |
-| Python 3.11+ | Decided: pinned to the IIC-OSIC-TOOLS image's Python (tooling.md) |
-| Markdown + JSON report: latency, max sustainable burst throughput, functional coverage | Covered: metrics JSON + radar + Perspective. Decided D6 (throughput in relay mode), D9 (coverage); Markdown summary added to outputs |
+| RP2040 PIO with 32 instructions, side-set and 24 GPIOs | Partial: 2 PIO Lanes use this architecture. The Threads use Loom. There are 19 Protocol Pins |
+| Clock of 50 MHz | 60 MHz in all corners, with a [fallback](../spec.md#51-clock) |
+| Examine the RTL first | We have only [stubs](../rtl/rtl-organization.md). We use the Stand-in DUT |
+| Folders `tb/`, `sim/`, `scripts/`, `firmware/` | `test/` for Tiny Tapeout, `firmware/`, and [`test/verif/`](organization.md#2-folders-and-files) for our tests |
+| Commands `sim_tier1` to `sim_tier3` | The commands in the first table, and `make coverage` and `make dashboard` |
+| Report with latency, throughput and coverage | Metrics JSON, Markdown summary and dashboard |
+| Python 3.11 or later | The Python version of the IIC-OSIC-TOOLS image |
 
-## What our docs have that the prompt does not
+## Not in the prompt
 
-Candidate scoring and neutrality rules, mutation testing (mcy), formal temporal contracts, digital PVT/Monte Carlo analogues, SDF gate-level sim, MBIST and self-test, Unplanned Protocol challenge (SpaceWire + RFFE), tick-to-trade latency with Oracle/Spec comparison and slippage, trace replay with PR-approved golden traces.
+Our plan also contains these items:
+
+- Rules for a neutral comparison, and Unplanned Protocols.
+- Mutation tests, formal time contracts and a memory test.
+- Timing corners, and gate-level simulation with SDF.
+- Trace comparison for each pull request.
+- Latency comparison with an Oracle, and slippage.

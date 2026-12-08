@@ -1,32 +1,56 @@
 ---
-status: accepted, provisional (Loom picked Dec 5, 2026; Tier 2 can overturn it by Dec 9 under the rule below)
+status: accepted Dec 7, 2026 (provisional since Dec 5). ADR 0007 supersedes the clock target. Amended Dec 8 with our checks
 ---
 
-# Build on a transplanted Baseline, provisionally Loom
+# Loom is the Baseline
 
-We take one existing Apache-2.0 competition entry as our Baseline. We copy its RTL, tests and assembler into this repo and build our chip as deltas on it. Starting from a design that already passes GDS, precheck and gate-level CI removes most of the risk in the time left before the Jan 18, 2027 deadline. It also frees effort for verification and for a capability that is distinctly ours.
+We start from a contest design that already passes GDS, precheck and gate-level CI. This decreases the risk before the deadline of Jan 18, 2027. It also gives more time for verification and for our own functions.
 
-**The provisional Baseline is Loom** (thomasgilbert481/tt_um_loom), picked on Dec 5 so verification can start before we have RTL of our own. Loom has the smallest clean Verilog, a machine-readable ISA, a Python assembler and host tools, the most disciplined existing verification, and deadline-latched pin writes. We add three pieces from TSE (Sameerakhatoon, Apache-2.0) on top: its protocol Judges, its Python golden-model pattern, and its March C− self-test (`tse_selftest.sv`).
+The Baseline is **Loom** (`thomasgilbert481/tt_um_loom` at `bd6dc4d`, Apache-2.0). Loom has these advantages:
 
-**Override rule.** Tier 2 (Dec 7–9) still scores all three Candidates with the frozen Scorecard (`docs/verification/scorecard.md`). Loom is replaced only if another Candidate beats it by **more than 5 points** in the Baseline-fitness view.
+- A small Verilog design.
+- A cycle-exact specification (`SEMANTICS.md`) and a machine-readable ISA (`isa.yaml`).
+- A Behavioural Model, an assembler and Host tools.
+- The most complete verification of the designs that we examined.
+- Deadline pin writes.
 
-**Clock target.** Loom's self-reported slow corner is about 43 MHz. We re-harden it ourselves on Dec 10. If 50 MHz does not close, the must-close target becomes Loom's measured clock, provided it is at least 40 MHz and every committed protocol target still holds: UART 921600 baud, I²C 400 kHz, and SPI at clk/4. Closing timing then becomes an improvement task, not a blocker.
+Loom has three roles:
 
-ADRs 0001–0004 were written for a from-scratch build. They are now read as **proposed deltas** on Loom, and each one is kept, changed or superseded explicitly.
+1. **Specification.** We use its functions and behaviour. [spec.md](../spec.md) lists our changes.
+2. **Stand-in DUT.** Our tests run on the Loom RTL until our RTL is available.
+3. **Fork origin.** Our RTL is a fork of the Loom RTL.
+
+We also use parts and ideas of other designs. [candidates.md](../candidates.md#blocks-and-ideas) lists each part and the reason.
+
+**Our own functions** are Event Units (ADR 0001), Pin Owner (ADR 0002) and PIO Lanes (ADR 0006). We also add the Ethernet receiver (ADR 0008) and the safety functions (ADR 0009).
+
+## Check on Dec 8
+
+We examined the designs again with the sign-off files from CI and with our own tests. **Loom stays the Baseline**, but some of its values are worse than its documents show:
+
+| Item | Loom documents | Our check |
+|---|---|---|
+| Clock | 50 MHz | The last build closes at 22 ns (45 MHz) in all corners |
+| Utilisation | 42.1% | 48.3% |
+| Build time | 4 h 04 min in the README | 5 h 09 min and 5 h 18 min, of a maximum of 6 h |
+| Software tests | 1,905 in the README | 3,528 passed and 1 skipped on our computer |
+
+TSE reaches 60 MHz in all corners in 2 h 12 min. Its physical design is thus better than that of Loom. We keep Loom because it has a cycle-exact specification, more protocol tests at gate level, and Programs for USB and CAN. TSE cannot run a USB device or a full CAN node.
+
+Loom continues to change on its branch `erx`. We do not follow this branch.
 
 ## Considered options
 
-- **Build from scratch (Phase-1 Candidate A).** Full ownership and novelty, but all RTL, tooling and signoff work lands on the critical path.
-- **Use only ideas and test infrastructure from other entries, not their RTL.** Less novelty risk, but most of the schedule risk remains.
-- **Keep the pick neutral until Dec 9.** Rejected so that harness and Workload D development can target one design now. The override rule keeps Tier 2 meaningful.
-- **TSE or MarcosAsh as the Baseline.** TSE has stalled since Nov 10 and has driven no protocol at gate level. MarcosAsh has about ten times the code and changes daily.
+- **A design from zero.** Rejected. All RTL, tools and sign-off work become critical for the schedule.
+- **Only ideas and tests from other designs.** Rejected. Most of the schedule risk stays.
+- **A neutral comparison of three Candidates first.** Stopped on Dec 7. Loom had a clear advantage, and the time is more useful for our own chip.
+- **TSE as the Baseline.** Rejected. It has no change since Nov 10 and no protocol test at gate level.
+- **MarcosAsh as the Baseline.** Rejected. It has approximately ten times more code and changes daily.
 
 ## Consequences
 
-- **Licensing:** we keep each `LICENSE` and `NOTICE`, mark every changed file, and credit Loom's and TSE's authors in `info.yaml`, the README and the write-up.
-- **Novelty risk:** judges may see the result as a fork. What is distinctly ours is open question 1 in `docs/verification/open-questions.md`.
-- **Trust:** Loom's signoff numbers are self-reported until the Dec 10 re-harden.
-- **ISA:** ISA v1, frozen on Dec 10, becomes the Loom ISA plus deltas.
-- **ADR 0001 flips:** Loom is a 4-thread barrel design with SRAM Instruction Memory, which is Phase-1 Candidate B.
-- **ADR 0004** must be restated against Loom's Verilog Event Unit equivalent, if Loom has one.
-- **MBIST:** comes from TSE's March C− engine, adapted to Loom's SRAM, instead of being written from scratch.
+- **License:** keep each `LICENSE` and `NOTICE`. Mark each changed file. Name the authors of Loom, TSE and MarcosAsh in `info.yaml`, the README and the write-up.
+- **Judges can see the design as a fork.** The write-up must show our own functions clearly.
+- **Loom claims are partly verified.** We ran its software tests. We have not run its RTL tests, its formal proofs or the hardening.
+- **`loomsim` is not a source of truth.** We audit it first ([golden-model.md](../golden-model/golden-model.md)).
+- **ISA v1** is the Loom `isa.yaml` 0.5.0 and our new instructions.

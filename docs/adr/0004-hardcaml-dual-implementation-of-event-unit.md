@@ -1,17 +1,24 @@
 ---
-status: proposed (go/no-go Dec 23, 2026)
+status: proposed. Decision on Dec 23, 2026
 ---
 
-# Event Unit implemented twice, in SystemVerilog and Hardcaml, proven equivalent
+# Two versions of the Event Unit, in SystemVerilog and Hardcaml
 
-The Event Unit is written once in SystemVerilog (by the Core RTL owner) and once in Hardcaml (by the Verification lead), both from the same spec, and proven equivalent with Yosys `eqy`/SymbiYosys. Two independent implementations plus a formal proof catch spec ambiguities that a single implementation would hard-code. The Event Unit was chosen because it is the newest and least-proven block, and it is small. Hardcaml stays off the critical path: the generated Verilog is committed to `src/`, so the Tiny Tapeout flow never needs OCaml. CI checks that regeneration is identical and that the output passes the Verilator lint.
+The Core RTL owner writes the Event Unit in SystemVerilog. The verification lead writes it in Hardcaml. The two authors use [spec.md section 8](../spec.md#8-event-unit). We then prove with Yosys `eqy` or SymbiYosys that the two versions are equivalent.
+
+Two versions from one specification show its unclear points. We selected the Event Unit because it is new and small.
+
+The duplicated part contains the Matchers and their state. The redirect logic in the Thread pipeline has one version, in Verilog.
 
 ## Considered options
 
-- **Baseline in SystemVerilog, then reimplement in Hardcaml.** Rejected: it does not fit the 47 days to the Jan 18, 2027 deadline.
+- **A full SystemVerilog design first, and Hardcaml later.** Rejected. There is not sufficient time before Jan 18, 2027.
 - **No Hardcaml before the freeze.** This is the fallback.
 
 ## Consequences
 
-- If equivalence is not proven by Dec 23, 2026, the SystemVerilog version ships alone and the Hardcaml work becomes a write-up section.
-- No other block is written in Hardcaml before the Jan 8, 2027 RTL freeze.
+- We commit the generated Verilog to `src/rtl/events/`. The Tiny Tapeout flow does not need OCaml.
+- CI makes sure that a new generation gives the same file, and that the file passes the Verilator lint.
+- If there is no proof on Dec 23, only the SystemVerilog version stays. The Hardcaml work becomes a part of the write-up.
+- If the Event Unit is removed, this experiment stops.
+- We write no other block in Hardcaml before the RTL freeze on Jan 8, 2027.

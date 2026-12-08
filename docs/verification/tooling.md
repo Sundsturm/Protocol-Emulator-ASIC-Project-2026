@@ -1,128 +1,235 @@
-# Tooling
+# Tools
 
-Order of preference: what this repo already has → what IIC-OSIC-TOOLS ships → an existing pip package or Apache-2.0 project → a reference request to the user → our own code, last.
+Use this order when you select a tool:
 
-## Pinned stack
+1. A tool that this repository already has.
+2. A tool in IIC-OSIC-TOOLS.
+3. A pip package or an Apache-2.0 project.
+4. A [reference request](#reference-requests).
+5. Our own code.
 
-| Tool | Version | From | Use |
+## Tools and versions
+
+"Image" means the IIC-OSIC-TOOLS image 2026.11. "Pin" means that we must select and record a version.
+
+| Tool | Version | Source | Use |
 |---|---|---|---|
-| IIC-OSIC-TOOLS | 2026.11 | Container image | Everything below unless marked pip |
-| cocotb | 2.1.0 | IIC-OSIC-TOOLS | Testbench runtime |
-| pyuvm | 5.0.0 | IIC-OSIC-TOOLS | Structure: sequences, scoreboards |
-| PyVSC | to pin | pip | Constrained random + functional coverage |
-| cocotb-coverage | 2.0 | pip | Coverage fallback if PyVSC fails on cocotb 2.1 |
-| cocotbext-uart, cocotbext-i2c | to pin | pip (Forencich, MIT) | G1 BFMs |
-| cocotbext-spi | to pin | pip (schang412, MIT) | G1 BFM, modes 0–3 |
-| Icarus Verilog | image version | IIC-OSIC-TOOLS | SDF gate-level sim; second simulator for the determinism cross-check |
-| Verilator | 5.054 | IIC-OSIC-TOOLS | **Primary simulator**, FST waveforms, line/toggle coverage; ships UVM 2020-3.2 as the SV-UVM fallback |
-| Yosys + slang | 0.71 | IIC-OSIC-TOOLS | Synthesis area, SystemVerilog front end for TSE |
-| SymbiYosys, eqy, mcy | image version | IIC-OSIC-TOOLS | Formal, equivalence, mutation |
-| LibreLane + OpenSTA | image version | IIC-OSIC-TOOLS | Re-harden the Baseline; STA corners |
-| FuseSoC | 2.4.6 | pip | One `.core` per Candidate; runs cocotb through Edalize |
-| pyvcd, vcdvcd | to pin | pip | Write and diff traces |
-| Allure | to pin | CLI | Trend history from JUnit XML |
-| Surfer | image version | IIC-OSIC-TOOLS | Waveform viewing |
-| pioemu | to pin | pip (Apache-2.0) | ISA golden for RP2040-ISA designs only |
-| sigrok-cli + libsigrokdecode | to pin | distro package (GPL-3, tool only) | G3 cross-check decoder on waveforms (`make sigrok`) |
-| fst2vcd | image version | GTKWave tools | Convert Verilator FST to VCD for sigrok and vcdvcd |
-| itch-book | 0.2.1 | pip (MIT) | Workload D golden order book (BBO, L2, L3) |
-| Python | the IIC-OSIC-TOOLS image's version | IIC-OSIC-TOOLS | Pinned with the image, not separately |
+| cocotb | 2.1.0 | Image | Testbench |
+| pyuvm | 5.0.0 | Image | Base of each [bench](organization.md#1-parts-of-a-bench) |
+| Verilator | 5.054 | Image | **Primary simulator**, FST waveforms, code coverage, covergroups |
+| Icarus Verilog | Image | Image | Gate-level simulation with SDF, determinism check |
+| Yosys with slang | 0.71 | Image | Area, SystemVerilog input |
+| SymbiYosys, eqy, mcy | Image | Image | Formal proofs, equivalence, mutation |
+| LibreLane, OpenSTA | Image | Image | Hardening, timing corners |
+| Surfer | Image | Image | Waveforms |
+| fst2vcd | Image | GTKWave | Conversion for sigrok and vcdvcd |
+| Python | Image | Image | All scripts |
+| PyVSC | Pin | pip | Random inputs |
+| cocotb-coverage | 2.0 | pip | Alternative to PyVSC |
+| cocotbext-uart, cocotbext-i2c | Pin | pip (MIT) | Bus models |
+| cocotbext-spi | Pin | pip (MIT) | Bus model, modes 0–3 |
+| cocotbext-jtag | 0.4.0 | pip (MIT) | Bus model |
+| FuseSoC | 2.4.6 | pip | One `.core` file for each DUT |
+| pyvcd, vcdvcd | Pin | pip | Trace files |
+| WaveDrom | Pin | npm or pip | Timing diagrams |
+| testplanner | Pin a commit | `antmicro/testplanner` | Testplan report |
+| info-process | Pin a commit | `antmicro/info-process` | Coverage data for Coverview |
+| Coverview | Pin a commit | `antmicro/coverview` | Coverage dashboard |
+| Allure | Pin | CLI | Result history |
+| sigrok-cli, libsigrokdecode | Pin | Package (GPL-3, tool only) | Second observer |
+| itch-book | 0.2.1 | pip (MIT) | Reference order book |
+| pioemu | `df98f77f0a` | pip (Apache-2.0) | Check of the PIO Lane model |
+| pioasm | Pin | pico-sdk (BSD-3) | Assembler for PIO Lane Programs |
+| pio_check | `7089bdd` | `MarcosAsh/protocol-emulator`, `pio/` (Apache-2.0) | Static timing of PIO Programs. It needs OCaml 5.2 (OxCaml) |
+| pico-examples | `0d62f75baf` | `raspberrypi/pico-examples` (BSD-3) | Official PIO programs |
+| rp2040js | `a4068f7b65` | `wokwi/rp2040js` (MIT) | Check of PIO results. It is not cycle-accurate |
+| pru-simulator | `e9dc9b8a67` | `TexasInstruments/pru-simulator` (BSD-3) | [PRU benchmark](../golden-model/golden-model.md#10-ti-pru-benchmark) |
 
-SV-UVM is added only if pyuvm cannot express a needed check. cocotb samples in its ReadOnly phase, so clocking blocks are not needed.
+For coverage, run Verilator with `--coverage`. Then run `verilator_coverage --write-info --filter-type {line,branch,toggle,expr,covergroup}`.
 
-## Repo layout and entry points (decided Dec 5)
+### pyuvm and uvmdvgen
 
-Loom's layout is kept as transplanted, so `test/` stays where Tiny Tapeout's `gl_test` expects cocotb tests and `firmware/` keeps the Programs. Our harness goes in a new `verif/` folder. A top-level Makefile wraps FuseSoC:
+We selected **pyuvm** on Dec 7. `uvmdvgen` from OpenTitan generates a SystemVerilog UVM environment.
 
-| Target | Runs |
+| | pyuvm with cocotb | uvmdvgen |
+|---|---|---|
+| Installation | `pip install`. It can use the Loom cocotb tests | OpenTitan `dv_lib` and its configuration files |
+| Simulators | Verilator and Icarus, also at gate level | Verilator 5.052 or later. Not Icarus |
+| Our code | Short Python code | Generated code, but we write the drivers, monitors and scoreboards |
+| Python models | Direct use | DPI or a new model |
+| Industry use | Increases | Standard |
+| Risk in 5 weeks | Low | High |
+
+We also use the OpenTitan testplan format through testplanner. Use SystemVerilog UVM only if pyuvm cannot do a necessary check.
+
+## Dashboards and displays
+
+| Display | Question | Type | Tool | Date |
+|---|---|---|---|---|
+| [Emulator](../emulator/emulator.md) | What does the chip do in this clock? | Live, interactive | FastAPI, WebSocket, our own UI | Dec 30 |
+| Trading replay | What did the trading system do in this run? | Static page | FINOS Perspective | Dec 30 |
+| [DV dashboard](#dv-dashboard) | What is tested, and what is missing? | Static pages from CI | testplanner, Coverview, Scorecard page | Jan 8 |
+| [Block map](#visual-tools) | Which file, bench and result belong to this block? | Static page from CI | `blocks.yaml` | Jan 8 |
+
+## DV dashboard
+
+We copy the flow of `chipsalliance/i3c-core`:
+
+```
+cocotb results ──► testplanner ──► testplan report
+Verilator .dat ──► .info ──► info-process ──► Coverview
+metrics JSON ──► Scorecard page
+```
+
+- `cocotbxml-to-hjson` converts the cocotb results for testplanner.
+- `info-process` has the steps `transform`, `merge --test-list` and `pack`. The example is `scripts/process_code_coverage.sh` in i3c-core.
+- Coverview and testplanner have no common data format. The Coverview setting `testplan_link` opens the testplan report.
+
+## Visual tools
+
+These four tools show results to a person. They do not decide a pass or fail result. The folder is `test/verif/viz/`.
+
+| Tool | Input | Output | Used for |
+|---|---|---|---|
+| **First-difference report** | Two traces from the comparison | One HTML page: clock, block, signal, the two values, the instruction, and a timing diagram of approximately 20 clocks | Debug of Level 1, trace comparison in CI |
+| **Timing diagrams** | A row of a result table | One SVG diagram. If the result is empty, the diagram shows only the inputs | Approval of Expected Results, diagrams in the documents |
+| **Transaction view** | Transactions from the Monitors | Text adjacent to the pins in Surfer, for example "START, 0x50, ACK" or "out pins, 1" | Debug of Levels 2 and 3 |
+| **Block map page** | `test/verif/blocks.yaml`, test results, coverage | One static page. A click on a block shows its RTL, bench, testpoints, coverage and last result | Dashboard, write-up |
+
+The block map and the report show names of model files, but never model code.
+
+The [cut order](organization.md#8-order-dates-and-cut-order) removes the block map and the timing diagrams first. The first-difference report and the transaction view stay.
+
+## Folders and commands
+
+[organization.md](organization.md#2-folders-and-files) gives the folders of `test/verif/`. The other folders are:
+
+- `src/rtl/` contains our fork and the stubs of the new blocks, with one folder for each block. The Adapter selects the fork or the Stand-in DUT.
+- `test/` contains the tests that Tiny Tapeout runs at gate level. `test/verif/` contains our benches.
+- `golden/` contains the Behavioural Models. `emulator/` contains the Emulator.
+- `firmware/` contains our Programs.
+- `third_party/` contains read-only copies: `loom` at `bd6dc4d` and `pru-simulator` at `e9dc9b8`. They are planned.
+
+The commands are planned. The first benches add them.
+
+| Command | Function |
 |---|---|
-| `make isa` | ISA level: Loom cosim + observer layer |
-| `make pin` | Pin level: scenarios and Workloads A/B/C |
-| `make app` | Application level: Workload D, both modes |
-| `make sigrok` | G3 decoder cross-check on saved waveforms |
-| `make coverage` | Functional + Verilator line/toggle coverage report |
-| `make dashboard` | Metrics JSON → Markdown summary, radar page, Perspective replay page |
+| `make block BLOCK=lane_sm` | One block bench |
+| `make level1` | All block benches, the co-simulation and Workload E |
+| `make level2 PROTOCOL=uart` | One protocol. Without `PROTOCOL`, all protocols and Workloads F and G |
+| `make workload W=d SEED=1` | One Workload |
+| `make emulator` | Starts the server and opens the Emulator |
+| `make level3` | Host workflow, concurrent protocols, Workloads A to D and H to J |
+| `make golden` | Tests of the Behavioural Models |
+| `make sigrok` | sigrok decode of saved waveforms |
+| `make coverage` | Code and functional coverage for Coverview |
+| `make testplan` | Testplan report, and a check of `blocks.yaml` |
+| `make diff A=<trace> B=<trace>` | First-difference report |
+| `make dashboard` | All pages for GitHub Pages |
 
-## Reuse map
+## Reused code
 
-| Piece | Source | License | How it is used |
+| Part | Source | License | Use |
 |---|---|---|---|
-| Protocol Judges | TSE repo | Apache-2.0 | Starting G2 Judge layer, re-reviewed against specs |
-| Lockstep cosim pattern | Loom, TSE (Hypothesis) | Apache-2.0 | Model for our RTL-vs-ISA-model differential test |
-| SDF GL replay CI jobs | MarcosAsh `gl_sdf` | Apache-2.0 | Corner GL sim for the Baseline and our chip |
-| Mutation setup | Loom, MarcosAsh | Apache-2.0 | Example mcy configs |
-| Formal property style | Loom (thread isolation), TSE (planted bugs), riscv-formal (trace + generic checks) | Apache-2.0 / ISC | Pattern for our temporal contracts |
-| UART/SPI/I²C BFMs | cocotbext packages | MIT | G1 stimulus and monitors |
-| ISA golden model + every-cycle cosim | Loom `tools/loomisa`, `test/test_cosim.py` | Apache-2.0 | ISA level, plus our observer layer |
-| Stretch-protocol Programs (10BASE-T, USB-LS, JTAG, SWD, PS/2, CAN) | Loom `firmware/` | Apache-2.0 | Verified by our Pin level |
-| Observer architecture | rp2040pio-docs emulator | — | Pattern only, for the ISA-level observer layer |
-| Golden order book | itch-book | MIT | Workload D |
-| Testplan and coverage structure | OpenTitan DV (hjson testplans) | Apache-2.0 | Method reference only; nothing imported |
-| GL test in CI | tt-gds-action `gl_test` | Apache-2.0 | Zero-delay GL on every push |
-| Silicon tests | tt-micropython-firmware | Apache-2.0 | Runs cocotb v2 tests on the chip via the RP2350 (March) |
-| Baseline RTL, assembler, host tools, cosim, formal | Loom (thomasgilbert481/tt_um_loom) | Apache-2.0 | The provisional Baseline (ADR 0005) |
-| March C− MBIST | TSE `src/tse_selftest.sv` | Apache-2.0 | Adapted to Loom's SRAM |
-| ITCH 5.0 decoder, message layout XML | Essenceia/TotalView_ITCH_5.0_C_lib | CC BY-NC 4.0 | Workload D: decode check via ctypes; XML drives our generic ITCH packer |
-| OUCH 5.0 encode/decode | Essenceia/OUCH_5.0_C_lib | CC BY-NC 4.0 (its `nasdaq_ouch.xml` is MIT) | Workload D: decode the chip's orders; expand short frames in fallback mode |
-| ITCH day-file → MoldUDP64 replay | Essenceia/NASDAQ_server_C_lib | CC BY-NC 4.0 | Later, demo only: real-data replay |
-| Live and replay dashboard | FINOS Perspective 5.11 (`perspective-python` + browser WASM) | Apache-2.0 | Workload D dashboard |
-| ITCH/MoldUDP64/OUCH method | Essenceia/low-latency-ethernet (MIT), adilsondias-engineer/fpga-trading-systems (Apache-2.0) | — | Cited as references in the write-up |
-| Playground: Python in the browser | Pyodide | MPL-2.0 | Web Model mode runs Loom's golden model and the scenario peers ([playground.md](playground.md)) |
-| Playground: live timing diagram | Surfer web build + Waveform Control Protocol | EUPL-1.2 | Pins and timing panel |
-| Playground: trading panel | FINOS Perspective | Apache-2.0 | Same as the Workload D dashboard |
-| Playground: server + viewers pattern | soundpaint/rp2040pio | GPL-2 (pattern only, no code copied) | Simulation server with separate Code, FIFO, GPIO and timing viewers |
-| Playground: browser playground pattern | MarcosAsh `playground/` | Apache-2.0 (pattern only) | Static GitHub Pages hosting of a model compiled for the browser |
+| RTL, assembler, Host tools, co-simulation, formal proofs | Loom | Apache-2.0 | Baseline and Stand-in DUT |
+| Behavioural Model for Threads | Loom `tools/loomsim` | Apache-2.0 | Level 1, after the [audit](../golden-model/golden-model.md#72-audit-of-loomsim) |
+| First testpoints | Loom `docs/VERIFICATION.md` | Apache-2.0 | `test/verif/testplan/` |
+| Programs for stretch protocols | Loom `firmware/` | Apache-2.0 | Level 2 |
+| Test helpers, co-simulation and directed tests | Loom `test/` | Apache-2.0 | [Refactored](organization.md#7-refactor-of-the-loom-tests) into our benches. The frozen copy stays |
+| Random Thread Programs | Loom `tools/loomgen` | Apache-2.0 | Sequences for `loom_core` and the full chip |
+| Judges | TSE | Apache-2.0 | Layer G2, after a check with the protocol specifications |
+| March C− memory test | TSE `src/tse_selftest.sv` | Apache-2.0 | Instruction Memory |
+| Gate-level jobs with SDF | MarcosAsh `gl_sdf` | Apache-2.0 | Corner simulation |
+| SpaceWire link partner | `Talha-Dmr/spacewire-light-verification` at `eb00dd6` | MIT | Layer G1. It has parity, credit and fault checks |
+| Recorded RP2040 run | MarcosAsh `test/board/start_hold_pio` at `7089bdd` | Apache-2.0 | Layer G4, check of the PIO Lane model |
+| Receiver proof | MarcosAsh `formal/frame_roundtrip.sv` | Apache-2.0 | Example for `ERX-07` |
+| Negative DUTs | fpga_pio, mini_kraken | BSD-2, Apache-2.0 | [Test of our Lane tests](../golden-model/golden-model.md#9-negative-duts) |
+| Mutation configuration | Loom, MarcosAsh | Apache-2.0 | Examples for mcy |
+| Formal style | Loom, TSE, riscv-formal | Apache-2.0, ISC | Examples for our contracts |
+| Dashboard flow | `chipsalliance/i3c-core` | Apache-2.0 | Makefile, scripts and CI |
+| Gate-level test in CI | tt-gds-action `gl_test` | Apache-2.0 | Each push |
+| Silicon tests | tt-micropython-firmware | Apache-2.0 | cocotb tests on the chip |
+| ITCH decoder and XML layout | Essenceia/TotalView_ITCH_5.0_C_lib | CC BY-NC 4.0 | Workload D |
+| OUCH library | Essenceia/OUCH_5.0_C_lib | CC BY-NC 4.0 (`nasdaq_ouch.xml` is MIT) | Workload D |
+| ITCH file replay | Essenceia/NASDAQ_server_C_lib | CC BY-NC 4.0 | Demo only |
+| Trading replay page | FINOS Perspective 5.11 | Apache-2.0 | Static display |
+| PRU core, device contract, server pattern | TexasInstruments/pru-simulator at `e9dc9b8` | BSD-3 | [Emulator](../emulator/emulator.md#7-what-we-take-from-the-ti-simulator), Workload E |
+| Matching engine | `order-matching` (khrapovs/OrderBookMatchingEngine) | MIT | Exchange, after a trial |
+| Python in the browser | Pyodide | MPL-2.0 | Emulator (stretch) |
+| Timing diagram | Surfer web build | EUPL-1.2 | Alternative to our own timing panel |
+| Observer, server and browser patterns | rp2040pio-docs, soundpaint/rp2040pio, MarcosAsh `playground/` | Pattern only | No copied code |
+| Latency method | Essenceia/low-latency-ethernet, adilsondias-engineer/fpga-trading-systems | MIT, Apache-2.0 | References for the write-up |
 
-**Essenceia licence handling** (project decision, Dec 5): we use the CC BY-NC 4.0 libraries because this project is non-commercial. They stay in their own folder, with their `LICENSE.md` and the author's credit kept. They are test-side tools and are never compiled into the chip.
+**Essenceia libraries.** Our project is non-commercial, so we can use them. Keep them in a separate folder with their license and the name of the author. They are test tools and are not in the chip.
 
-## Custom code we expect to write
+## Our own code
 
-Estimates are lines of Python unless stated. Each item has been checked against the reuse map, and nothing found covers it.
+The unit is lines of Python, unless the table gives a different unit.
 
-| Item | Size | Why it cannot be reused |
+| Part | Size | Reason |
 |---|---:|---|
-| Adapter × 3 (FuseSoC `.core` + Python) | ~150 each | Each Candidate's Host interface is different |
-| Scenario runner | ~300 | Glues BFMs, Workloads and Adapters |
-| Judge glue (if TSE Judges need wrapping) | ~150 | Depends on the generality spike |
-| Unplanned Protocol checkers (SpaceWire, MIPI RFFE) | ~150 each | None known; reference request below may remove this |
-| Workload A/B/C generator | ~300 | None known; reference request below may remove this |
-| Metrics collector → JSON | ~150 | Specific to our scorecard |
-| Radar page | ~200 HTML/JS | Specific to our scorecard; uses an off-the-shelf chart library |
-| Scenario Programs in each Candidate's ISA | per Candidate | Must be in their ISA by definition |
-| Workload D: generic ITCH packer from Essenceia's XML | ~150 | Essenceia has no encoder |
-| Workload D: ctypes wrappers for Essenceia ITCH/OUCH | ~100 | Glue only |
-| Workload D: Oracle/Spec models, slippage (itch-book is the book) | ~100 | Specific to our metrics |
-| Workload D: dashboard data export + Perspective page | ~200 | Layout only; Perspective does the grid and charts |
-| Workload D: tick-to-trade Program in Loom's ISA | ~150 words | Ours by definition |
-| Playground (stretch, Jan 8–15): server, record schema, panels, Pyodide bootstrap | ~900 incl. ~400 HTML/JS | Specific to our chip and scenario; Perspective and Surfer do the heavy views |
+| Golden frame: clock rule, trace, comparison | 250 | Our blocks must change together |
+| PIO Lane pair model | 700 | No emulator has two State Machines, IRQ, the divider and the synchronizer |
+| Pins, Event Unit, Host registers, safety functions and chip layer | 700 | Only our specification defines them |
+| Ethernet receiver model and transmitter | 350 | No known tool at the bit level |
+| Expected results and Shared Bug changes | 400 (and 250 CSV rows) | They must not come from a model |
+| Adapters for Loom and our fork | 180 | The Host interface is specific |
+| Shared library: base classes, agents, scoreboards | 900 | It connects the bus models, Adapters, Judges and models |
+| 12 block benches | 1,800 (and 400 SystemVerilog) | Loom has no block benches |
+| Level 2 and Level 3 environments | 600 | Specific to our protocols and Workloads |
+| Visual tools | 500 (150 are HTML and JS) | They use our trace and manifest formats |
+| Workload A, B and C generator | 300 | No known tool |
+| Judges for SpaceWire and UPDI | 300 | No known tool |
+| Judge connection | 150 | Depends on the tool trial |
+| Metrics collector | 150 | Specific to the Scorecard |
+| Workload D: packer, library wrappers, references, export | 550 | Specific to the application |
+| Dashboard scripts | 60 | Copied from i3c-core and changed |
+| Scorecard page | 200 (HTML and JS) | Specific to the Scorecard |
+| Covergroup module | 150 (SystemVerilog) | Specific to our ISA |
+| Testplan | 300 (Hjson) | Content |
+| Workload D Program | 150 (words) | Specific to our ISA |
+| Emulator | 2,200 (1,200 are HTML and JS) | Specific to our chip |
+| Market Engine: exchange interface, feed, book, strategy, risk checks | 700 | Specific to Workloads D and H |
+| Workloads E, F, G, I, J | 600 | Specific to our chip |
 
-Expected total: about 2,550 lines plus the Programs (more if stretch-protocol monitors must be written, open question 27), and about 900 more for the playground stretch.
+## Tool trials
 
-## Spikes (time-boxed, before Tier 2)
+Do these trials in the first week. Stop each trial at the time limit.
 
-| Spike | Box | Question | Fallback |
+| Trial | Limit | Question | Alternative |
 |---|---|---|---|
-| cocotb → Allure | 1 h | Does Allure read cocotb's JUnit XML with usable history? | JUnit + a plain HTML trend table |
-| PyVSC on cocotb 2.1 | 1 h | Does PyVSC install and randomize inside cocotb 2.1? | cocotb-coverage 2.0 + Python `random` with pinned seeds |
-| TSE Judge generality | 2 h | Do TSE's Judges work on a pin trace from another design without changes? | Thin checkers of our own, reviewed against G0 |
-| FuseSoC + cocotb in the container | 1 h | Does `fusesoc run` drive cocotb through Edalize in IIC-OSIC-TOOLS? | Plain cocotb Makefiles per Candidate |
-| Icarus SDF accuracy | 2 h | Which SDF constructs from LibreLane does Icarus ignore? | Report GL results with the caveat |
+| Allure | 1 h | Can Allure read the cocotb results? | JUnit files and a simple HTML table |
+| PyVSC | 1 h | Does PyVSC operate with cocotb 2.1? | cocotb-coverage 2.0 and Python `random` |
+| FuseSoC | 1 h | Does `fusesoc run` start cocotb in the image? | cocotb Makefiles |
+| TSE Judges | 2 h | Do the Judges operate on Loom pin traces without changes? | Our own small checkers |
+| Covergroups | 2 h | Do bound covergroups compile with Loom, and are they in the `.info` file? | cocotb-coverage in the testplan report |
+| Dashboard | 2 h | Do testplanner and info-process operate on our first results? | `genhtml` |
+| pioemu | 2 h | Does pioemu run the official UART and SPI programs? | Manual results until a Pico is available |
+| PRU simulator | Done on Dec 8 | It runs a poll loop. It does not include the input delay ([evidence](../evidence/README.md#ti-pru-reaction)) | — |
+| `order-matching` | 1 h | Does it give an event for each accept, fill and cancel, with a constant result for each seed? | Our own small matching code |
+| Emulator speed | 2 h | How many clocks each second does the Model engine show through WebSocket? | Send only changed values, and update the screen 20 times each second |
+| WaveDrom | 1 h | Does it draw a result row with 20 clocks and 10 signals clearly? | Our own small SVG script |
+| Surfer transactions | 2 h | Can Surfer show text from our Monitors adjacent to the pins? Which file format is necessary? | Text signals in an additional VCD file |
+| pyuvm | 2 h | Does one small bench operate with cocotb 2.1 in Verilator and Icarus? | Our own base classes with the same part names |
+| Icarus SDF | 2 h | Which SDF parts does Icarus ignore? | Give the limit with the results |
 
-## Reference requests for the user
+## Reference requests
 
-Please look for existing projects for each of these before we write anything:
+Find an existing project for each item before we write code.
 
-1. ~~March C− memory BIST~~ **Resolved Dec 5:** TSE's `src/tse_selftest.sv` already has one.
-2. **Workload or traffic generator** for cocotb that produces seeded bursty traffic with timestamps, or any generic "event schedule" library we could feed into the BFMs.
-3. **VCD trace-diff tool** that compares two VCDs by signal and cycle and reports the first divergence (beyond vcdvcd).
-4. **SpaceWire and MIPI RFFE reference models or decoders** in Python, or confirmation that libsigrokdecode has decoders for them (replaces the earlier SENT/TM1637 request: Loom already ships both).
-5. **A cocotb + pyuvm protocol scoreboard example** for UART, SPI or I²C that we can copy the structure from.
-6. **A small public NASDAQ ITCH 5.0 sample slice and its terms of use**, for the real-data demo (NASDAQ publishes sample day files; we need to know if a cut can be committed or must be downloaded at run time).
-7. **A FINOS Perspective example of a static, server-free replay page** (WASM in the browser, loading a file), to copy for the replay dashboard.
-8. ~~Python order-book library~~ **Resolved Dec 5:** itch-book (MIT) is the golden book, pending the per-message update spike (open question 26).
-9. **Any open-source "tick-to-trade" latency or slippage analysis tooling** (Python notebooks, dashboards) whose metric definitions we could align with, so our numbers read the way trading engineers expect.
-10. **cocotb bus models or monitors for the stretch protocols**: 10BASE-T (line level, Manchester), USB low-speed, JTAG, SWD, PS/2, CAN, SpaceWire, MIPI RFFE. cocotbext-eth covers MII/GMII, not the 10BASE-T line. If none exist, sigrok decoders become the monitors (open question 27).
-11. **An I²C multi-controller arbitration model** for cocotb (cocotbext-i2c models one Controller), for the arbitration-loss case in Workload C.
-12. **Existing browser-based chip or microcontroller simulators with pin and timing panels** (Wokwi-style, open source) whose UI we could reuse for the playground instead of writing panels.
-13. **A Surfer web-build embedding example** that drives the waveform live through the Waveform Control Protocol (WCP).
-14. **A Pyodide example that runs a cycle-level hardware model with a live UI**, to copy the bootstrap and the update loop.
+1. A traffic generator for cocotb with seeds, bursts and time stamps.
+2. A tool that compares two VCD files and shows the first difference.
+3. A second observer for SpaceWire and UPDI in Python or sigrok.
+4. An example of a cocotb and pyuvm scoreboard for UART, SPI or I²C.
+5. A small NASDAQ ITCH 5.0 sample and its conditions of use.
+6. A static FINOS Perspective page that replays a file.
+7. Open-source tools for tick-to-trade latency or slippage.
+8. cocotb models for 10BASE-T, USB low-speed, SWD, PS/2 and CAN. A search on Dec 8 found none.
+9. An I²C arbitration model for cocotb.
+10. An open-source browser simulator with pin and timing displays.
+11. An example of a Surfer web build that a different program controls.
+12. A Pyodide example with a cycle-level hardware model.
+
+13. Recordings of official PIO programs on a real RP2040 or RP2350, for UART, SPI and two State Machines.
+
+Closed requests: the March C− test is in TSE, and the order book is itch-book. The SpaceWire bus model is `Talha-Dmr/spacewire-light-verification`, and the JTAG bus model is cocotbext-jtag.
