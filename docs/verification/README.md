@@ -1,13 +1,13 @@
 # Verification
 
-This folder contains the verification plan for the chip. Start with [levels.md](levels.md). [spec.md](../spec.md) tells what the chip must do. [golden-model.md](../golden-model/golden-model.md) contains all golden references and the plan for the chip model. The schedule is in the [project README](../README.md#schedule).
+This folder contains the verification plan for the chip. Start with [levels.md](levels.md). [spec.md](../spec.md) tells what the chip must do. [golden-model.md](../golden-model/golden-model.md) contains all golden references and the architecture of the chip model.
 
 ## Index
 
 | File | Contents |
 |---|---|
 | [levels.md](levels.md) | The three Verification Levels: scope, references, start and end conditions, Workloads A to J |
-| [organization.md](organization.md) | Parts of a bench, folders, shared agents, plan of each bench, refactor of the Loom tests, dates |
+| [organization.md](organization.md) | Parts of a bench, folders, shared agents, plan of each bench, refactor of the Loom tests |
 | [methodology.md](methodology.md) | Methods for all levels: neutral rules, Adapter, trace comparison, mutation, formal proofs, timing corners, coverage, memory test |
 | [tooling.md](tooling.md) | Tools and versions, dashboard, make targets, reused code, our own code, tool trials |
 | [scorecard.md](scorecard.md) | Weights and formulas for the comparison with other designs. They are frozen |

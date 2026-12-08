@@ -6,7 +6,7 @@ This file answers three questions:
 2. How is our model of the chip built?
 3. In which order do we build it, and who checks each part?
 
-The **Golden Reference** comes from other people: specifications, external models and recordings. The **Behavioural Model** is our own code. It is only as good as the references that check it. Work items are in Linear, under PER2-68. [golden-model-organization.md](golden-model-organization.md) gives the files, the interfaces and the work procedure.
+The **Golden Reference** comes from other people: specifications, external models and recordings. The **Behavioural Model** is our own code. It is only as good as the references that check it. [golden-model-organization.md](golden-model-organization.md) gives the files, the interfaces and the work procedure.
 
 **Contents**
 
@@ -14,7 +14,7 @@ The **Golden Reference** comes from other people: specifications, external model
 2. [Golden Reference layers](#2-golden-reference-layers)
 3. [Model architecture](#3-model-architecture)
 4. [Expected results](#4-expected-results)
-5. [Build plan](#5-build-plan)
+5. [Build order](#5-build-order)
 6. [PIO Lane block](#6-pio-lane-block)
 7. [Thread block](#7-thread-block)
 8. [Other blocks](#8-other-blocks)
@@ -160,29 +160,29 @@ A model and its expected results must not come from the same author. If they do,
 3. If a row and the model disagree, read the source again. Record which of the two was wrong.
 4. Do not change an approved row without a new approval.
 
-## 5. Build plan
+## 5. Build order
 
 We build one block at a time. **A block is complete only when a source that is not our own code confirms it.**
 
-| Step | Linear | Block | Confirmed by | Due |
-|---|---|---|---|---|
-| 1 | PER2-69 | Frame | Random block order, one planted difference | Dec 9 |
-| 2 | PER2-70 | Expected results for the Lane, approximately 120 rows | RP2040 datasheet | Dec 14 |
-| 3 | PER2-71 | One PIO Lane | Step 2, pioemu | Dec 14 |
-| 4 | PER2-72 | PIO Lane pair | Step 2 | Dec 15 |
-| 5 | PER2-73 | Official PIO programs | Recorded RP2040 run, Judges | Dec 16 |
-| 6 | PER2-74 | Audit of `loomsim` | Manual results, Shared Bug test | Dec 18 |
-| 7 | PER2-75 | Pins and Event Unit | Manual timing diagrams, UM10204 | Dec 19 |
-| 8 | PER2-76 | Ethernet receiver and transmitter | IEEE 802.3, TSE `eth10` Judge | Dec 20 |
-| 9 | PER2-77 | Thread block from `loomsim` | Identical traces, Loom tests | Dec 21 |
-| 10 | PER2-78 | Chip model | Judges with full Programs | Dec 23 |
-| 11 | PER2-79 | Negative DUTs, Shared Bugs S8 to S10 | Known bugs N1 to N10 | Dec 22 |
-| 12 | PER2-80 | References for the other protocols | Published specifications | Dec 30 |
-| 13 | PER2-81 | Comparison with a real Pico | RP2040 hardware | No board |
+| Step | Block | Confirmed by |
+|---|---|---|
+| 1 | Frame | Random block order, one planted difference |
+| 2 | Expected results for the Lane, approximately 120 rows | RP2040 datasheet |
+| 3 | One PIO Lane | Step 2, pioemu |
+| 4 | PIO Lane pair | Step 2 |
+| 5 | Official PIO programs | Recorded RP2040 run, Judges |
+| 6 | Audit of `loomsim` | Manual results, Shared Bug test |
+| 7 | Pins and Event Unit | Manual timing diagrams, UM10204 |
+| 8 | Ethernet receiver and transmitter | IEEE 802.3, TSE `eth10` Judge |
+| 9 | Thread block from `loomsim` | Identical traces, Loom tests |
+| 10 | Chip model | Judges with full Programs |
+| 11 | Negative DUTs, Shared Bugs S8 to S10 | Known bugs N1 to N10 |
+| 12 | References for the other protocols | Published specifications |
+| 13 | Comparison with a real Pico | RP2040 hardware |
 
-Step 2 uses one hour of James each day. Steps 6, 7, 8 and 11 do not need each other, so a late step does not stop the others. Step 8 is the first that we remove, because the receiver is the first item in the [cut order](../spec.md#51-clock).
+Steps 6, 7, 8 and 11 do not need each other.
 
-**Status on Dec 8:** no step is complete. The recording of step 5 is measured, and the 10 bugs of step 11 are confirmed. The Loom software tests pass: 3,528 passed and 1 skipped.
+**Known on Dec 8:** the recording of step 5 is measured, and the 10 bugs of step 11 are confirmed. The Loom software tests pass: 3,528 passed and 1 skipped.
 
 ## 6. PIO Lane block
 
@@ -241,13 +241,13 @@ A second Thread model is not planned. It can find errors in `loomsim`, but it ca
 
 ### 7.2 Audit of loomsim
 
-Do the three steps in this order. Complete them by **Dec 18**. Do not change the structure of the code before step 3 is complete.
+Do the three steps in this order. Do not change the structure of the code before step 3 is complete.
 
 #### Step 1. Loom test suite
 
-Run the Loom test suite in our environment without changes. Record the number of passed tests and the run times (PER2-19).
+Run the Loom test suite in our environment without changes. Record the number of passed tests and the run times.
 
-**Result on Dec 8:** the software tests of `tools/tests` gave 3,528 passed and 1 skipped in 24 minutes. The RTL tests and the formal proofs are not done.
+**Result on Dec 8:** the software tests of `tools/tests` gave 3,528 passed and 1 skipped in 24 minutes. The RTL tests are not done. We do not run the formal proofs on the Loom RTL.
 
 #### Step 2. Source of each rule
 
@@ -361,7 +361,7 @@ The two designs have different interfaces. Write one small Adapter for each. Do 
 
 ## 10. TI PRU benchmark
 
-The write-up contains one comparison: the number of clocks from a pin change to the reaction on a different pin (PER2-93).
+The write-up contains one comparison: the number of clocks from a pin change to the reaction on a different pin.
 
 | Design | Method |
 |---|---|

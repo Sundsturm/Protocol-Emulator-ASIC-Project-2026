@@ -97,7 +97,7 @@ The first version of this file said that the design has only simple tests. This 
 | Idle level of each output | TSE | Safety functions | ADR 0009 |
 | CRC-32 check of a load | TSE | Safety functions | ADR 0009 |
 | Latch memory | TSE, AstraPIO | Lane Memory and Lane FIFOs | [ADR 0006](adr/0006-pio-lanes-beside-loom-threads.md) |
-| March C− memory test | TSE | Instruction Memory | PER2-42 |
+| March C− memory test | TSE | Instruction Memory | [methodology.md](verification/methodology.md#8-memory-test-and-self-test) |
 | Layout settings for three corners | TSE `config.json`, `tse.sdc` | Work for 60 MHz | [ADR 0007](adr/0007-60-mhz-all-corners.md) |
 | Judges | TSE | Protocol tests | [tooling.md](verification/tooling.md) |
 | Recording of an official PIO program on a real RP2040 | MarcosAsh | Check of the PIO Lane model | [golden-model.md](golden-model/golden-model.md#62-recorded-rp2040-run) |
@@ -160,7 +160,7 @@ Local copies of the first three are in `D:\James\Knowledge Base\test-protocol\`.
 
 ## Loom acceptance
 
-Record the results of PER2-19 here.
+Record the results of the Loom test suite here.
 
 | Check | Necessary? | Result |
 |---|---|---|

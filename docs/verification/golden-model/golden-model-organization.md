@@ -125,25 +125,25 @@ A bench can use the same rows as directed tests. A row then checks the model and
 
 ## 6. Steps and files
 
-The steps, dates and confirmations are in the [build plan](golden-model.md#5-build-plan). This table shows the files of each step and the bench that can start after it.
+The steps and confirmations are in the [build order](golden-model.md#5-build-order). This table shows the files of each step and the bench that can start after it.
 
-| Step | Linear | Files | Bench that can start |
-|---|---|---|---|
-| 1 | PER2-69 | `frame/` | Shared library, on the Stand-in DUT |
-| 2 | PER2-70 | `results/lane_sm.csv`, `results/lane_pair.csv` | — |
-| 3 | PER2-71 | `lane_isa.py`, `lane_sm.py` | `lane_sm` |
-| 4 | PER2-72 | `lane_pair.py`, `lane_regs.py`, `feeder.py`, `flags.py` | `lane_pair`, `lane_feeder`, `shared_flags` |
-| 5 | PER2-73 | `tests/` for the official PIO programs | Level 2: UART, SPI and I²C on a Lane |
-| 6 | PER2-74 | `audit/`, `results/threads.csv` | `loom_core`, without our changes |
-| 7 | PER2-75 | `pins.py`, `event_unit.py` | `pin_owner`, `evt_unit` |
-| 8 | PER2-76 | `eth_rx.py`, and the transmitter in `test/verif/lib/agents/eth10/` | `eth_rx` |
-| 9 | PER2-77 | `threads/` | `loom_core`, with our changes |
-| 10 | PER2-78 | `chip.py`, `host_regs.py`, `fault.py`, `load_check.py` | `thread_fault`, `load_check`, Host Port, full chip |
-| 11 | PER2-79 | `audit/` S8 to S10, and Adapters in `test/verif/adapters/` | `lane_sm` on the Negative DUTs |
-| 12 | PER2-80 | Judges in `test/verif/judges/` | Level 2: the other protocols |
-| 13 | PER2-81 | Recordings in `results/` | Comparison with a real Pico |
+| Step | Files | Bench that can start |
+|---|---|---|
+| 1 | `frame/` | Shared library, on the Stand-in DUT |
+| 2 | `results/lane_sm.csv`, `results/lane_pair.csv` | — |
+| 3 | `lane_isa.py`, `lane_sm.py` | `lane_sm` |
+| 4 | `lane_pair.py`, `lane_regs.py`, `feeder.py`, `flags.py` | `lane_pair`, `lane_feeder`, `shared_flags` |
+| 5 | `tests/` for the official PIO programs | Level 2: UART, SPI and I²C on a Lane |
+| 6 | `audit/`, `results/threads.csv` | `loom_core`, without our changes |
+| 7 | `pins.py`, `event_unit.py` | `pin_owner`, `evt_unit` |
+| 8 | `eth_rx.py`, and the transmitter in `test/verif/lib/agents/eth10/` | `eth_rx` |
+| 9 | `threads/` | `loom_core`, with our changes |
+| 10 | `chip.py`, `host_regs.py`, `fault.py`, `load_check.py` | `thread_fault`, `load_check`, Host Port, full chip |
+| 11 | `audit/` S8 to S10, and Adapters in `test/verif/adapters/` | `lane_sm` on the Negative DUTs |
+| 12 | Judges in `test/verif/judges/` | Level 2: the other protocols |
+| 13 | Recordings in `results/` | Comparison with a real Pico |
 
-The build plan does not name `feeder.py`, `flags.py`, `host_regs.py`, `fault.py` and `load_check.py`. The positions in this table are our proposal.
+The build order does not name `feeder.py`, `flags.py`, `host_regs.py`, `fault.py` and `load_check.py`. The positions in this table are our proposal.
 
 ## 7. Work procedure for one block
 
@@ -152,7 +152,7 @@ The build plan does not name `feeder.py`, `flags.py`, `host_regs.py`, `fault.py`
 3. Prepare the rows of the result table.
 4. Write the model block while James completes the rows.
 5. Compare the model with the rows. If a row and the model disagree, read the source again.
-6. Run the external check of the build plan, for example pioemu.
+6. Run the external check of the build order, for example pioemu.
 7. Change the status of the block in [blocks.yaml](../../test/verif/blocks.yaml) to `confirmed`.
 
 Only step 6 makes a block complete.

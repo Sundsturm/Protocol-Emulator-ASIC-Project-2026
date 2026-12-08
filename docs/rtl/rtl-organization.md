@@ -2,7 +2,7 @@
 
 This file divides the chip into RTL files. For each file, it gives the purpose, the ports and the necessary behaviour. [spec.md](../spec.md) tells what the chip must do. If the two files differ, `spec.md` is correct.
 
-**Status, Dec 8, 2026: proposal.** The RTL owner of each block accepts or changes the ports on Dec 10 ([question 58](../open-questions.md)). After that date, change a port of a Contract Block only together with its bench and its model.
+**Status, Dec 8, 2026: proposal.** The RTL owner of each block accepts or changes the ports ([question 58](../open-questions.md)). After the acceptance, change a port of a Contract Block only together with its bench and its model.
 
 **Contents**
 
@@ -42,7 +42,7 @@ tt_um_<name>.v +                 pads
    │  └─ load_check.sv *         CRC of the load
    ├─ loom_imem.v +              Instruction Memory
    │  ├─ loom_imem_macro.v       SRAM macro
-   │  └─ imem_mbist.sv *         March C− test, from TSE (PER2-42)
+   │  └─ imem_mbist.sv *         March C− test, from TSE
    ├─ loom_core.v +              pipeline of the 4 Threads
    │  ├─ loom_decode.v +         generated from isa.yaml
    │  ├─ loom_regfile.v, loom_alu.v, loom_timer.v, loom_be.v, loom_fifo.v
@@ -101,7 +101,7 @@ The files are in these folders:
 1. Write new files in SystemVerilog, with one module in each file. Put each file in the folder of its block.
 2. Use one clock and a synchronous reset. Only `eth_rx_sample` uses the falling edge.
 3. Use latches only in `lane_mem` and `lane_fifo`.
-4. Keep the Loom names in the forked files. Mark each changed Loom file in its header.
+4. If a file comes from a different design, keep its name, license and credit. Mark our changes in its header.
 5. Use build parameters to remove the Event Units, the Ethernet receiver and one Lane. The [cut order](../spec.md#51-clock) needs them.
 6. `LOOM_COMPAT` makes the Compatibility Build. Keep this parameter in `loom_top`.
 
@@ -856,9 +856,9 @@ Each step gives a Contract Block that its bench can test alone.
 
 | Step | Files | Reason for this position |
 |---|---|---|
-| 1 | Loom files in `src/rtl/`, without changes | The Compatibility Build must pass first |
+| 1 | Threads, Host Port, Instruction Memory and Ethernet transmitter. The default source is Loom, without changes | The Compatibility Build must pass first |
 | 2 | `shared_flags`, `pin_owner`, `loom_pins` | All other new blocks use the pins and flags |
-| 3 | `lane_clkdiv`, `lane_shift`, `lane_pinmap`, `lane_exec` | One complete Lane, for the trial synthesis on Dec 12 |
+| 3 | `lane_clkdiv`, `lane_shift`, `lane_pinmap`, `lane_exec` | One complete Lane, for the trial synthesis |
 | 4 | `lane_mem`, `lane_fifo`, `lane_regs` | The Lane pair |
 | 5 | `lane_feeder`, and `LPUSH` and `LPOP` in `loom_core` | Continuous SPI from a Thread |
 | 6 | `evt_matcher`, `evt_unit`, and the redirect in `loom_core` | I²C Target |

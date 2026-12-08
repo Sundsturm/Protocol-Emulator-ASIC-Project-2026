@@ -1,5 +1,5 @@
 ---
-status: proposed. Decision on Dec 23, 2026
+status: proposed. Decision before the RTL freeze
 ---
 
 # Two versions of the Event Unit, in SystemVerilog and Hardcaml
@@ -19,6 +19,6 @@ The duplicated part contains the Matchers and their state. The redirect logic in
 
 - We commit the generated Verilog to `src/rtl/events/`. The Tiny Tapeout flow does not need OCaml.
 - CI makes sure that a new generation gives the same file, and that the file passes the Verilator lint.
-- If there is no proof on Dec 23, only the SystemVerilog version stays. The Hardcaml work becomes a part of the write-up.
+- If there is no proof at the time of the decision, only the SystemVerilog version stays. The Hardcaml work becomes a part of the write-up.
 - If the Event Unit is removed, this experiment stops.
-- We write no other block in Hardcaml before the RTL freeze on Jan 8, 2027.
+- We write no other block in Hardcaml before the RTL freeze.

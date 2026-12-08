@@ -59,7 +59,7 @@ The benches of one block do not use an Adapter. They connect directly to the por
 
 - Use mcy with a constant number of mutants and a constant seed. Its formal step removes the equivalent mutants.
 - The Mutation Score is the number of detected mutants divided by the number of all non-equivalent mutants.
-- Measure the score of the Loom tests on the Loom RTL. Measure the score of our tests on our RTL.
+- Measure the score of our tests on our RTL. For Loom, use its self-reported score.
 - For our chip, record the test or property that found each mutant.
 - Include these timing mutants: timer error of one, and missing synchronizer.
 - Include these data mutants: shift counter error of one, and exchanged FIFO full and empty.

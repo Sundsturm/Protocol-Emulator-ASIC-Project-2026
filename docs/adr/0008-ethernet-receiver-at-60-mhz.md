@@ -1,5 +1,5 @@
 ---
-status: accepted Dec 8, 2026. First item in the cut order on Dec 23
+status: accepted Dec 8, 2026. First item in the cut order
 ---
 
 # A 10BASE-T receiver at 60 MHz, from MarcosAsh with a gain schedule

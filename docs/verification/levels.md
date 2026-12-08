@@ -63,7 +63,7 @@ One pin changes, and a different pin must react. The same events go to each meth
 3. Report the [latency](#latency-report), the missed deadlines and the missed events.
 4. Add the area of each method from the synthesis report.
 
-This is the main experiment for our architecture. With more work, the latency of a poll loop increases. The latency of an Event Unit must stay in its limit. The TI PRU has a faster clock, so also give nanoseconds (PER2-93).
+This is the main experiment for our architecture. With more work, the latency of a poll loop increases. The latency of an Event Unit must stay in its limit. The TI PRU has a faster clock, so also give nanoseconds.
 
 ### Start and end
 
@@ -135,9 +135,9 @@ SpaceWire and UPDI show the flexibility of the chip. Write each Program in 4 hou
 
 We selected SpaceWire and UPDI ourselves. A reader can say that we selected easy protocols. The draw prevents this. MarcosAsh uses the same method.
 
-1. By Jan 5, commit the list of protocols and the rule for the draw. Also commit the round number of a public random beacon. The round must be after Jan 8.
+1. Before the RTL freeze, commit the list of protocols and the rule for the draw. Also commit the round number of a public random beacon. The round must be after the freeze.
 2. Start with the sigrok decoders. Remove each protocol in our scope and each protocol for which Loom has a Program. Also remove each protocol that does not fit 19 digital pins.
-3. After the RTL freeze on Jan 8, calculate the two protocols from the beacon value.
+3. After the RTL freeze, calculate the two protocols from the beacon value.
 4. Write each Program in 4 hours or less. Do not change the RTL.
 5. Test each Program with the sigrok decoder and a test from the published specification.
 6. Publish the Program, the time and the result. If a Program fails, publish the failure and its reason.

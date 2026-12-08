@@ -12,7 +12,6 @@ This file describes the trading system around the chip. Workloads D and H use it
 6. [Workload H: closed trading loop](#6-workload-h-closed-trading-loop)
 7. [Measurements](#7-measurements)
 8. [Displays](#8-displays)
-9. [Dates](#9-dates)
 
 ## 1. Purpose and limits
 
@@ -172,13 +171,3 @@ For each order, the testbench also calculates the slippage in ticks, and the mis
 The two displays read the same records. Make the record format first.
 
 A replay of real NASDAQ data is for the demo only (question 22).
-
-## 9. Dates
-
-| Date | Result |
-|---|---|
-| Dec 18 | Record format, feed generator, packer and decoder, reference order book |
-| Dec 23 | Exchange, order book, strategy and risk checks, tested without the chip |
-| Dec 30 | Workloads D and H on the chip model, in the Emulator and on the replay page |
-| Jan 8 | Workloads D and H on the RTL, with the Oracle and Spec comparison. 10BASE-T relay if question 25 permits it |
-| Stretch | Slippage report, replay of real data |

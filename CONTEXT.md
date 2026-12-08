@@ -157,7 +157,7 @@ A design that we examined as a possible start for our chip.
 _Avoid_: competitor, reference design
 
 **Baseline**:
-The design whose functions and specification we use, and whose RTL we fork.
+The design whose instruction set and behaviour we use for the Threads. It is the default RTL source for them, but not the only reference.
 _Avoid_: base, template
 
 **Stand-in DUT**:

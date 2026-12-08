@@ -2,7 +2,7 @@
 
 This file is the only specification of the chip. It contains the architecture, the requirements and the contract of each new block.
 
-**Status, Dec 8, 2026:** proposed design. No block of our own is built. Review sections 7 to 10 by Dec 10.
+**Status, Dec 8, 2026:** proposed design. No block of our own is built. The RTL and ISA owners must review sections 7 to 10 before the ISA freeze.
 
 [CONTEXT.md](../CONTEXT.md) defines the capitalised terms. [architecture.html](architecture.html) shows the design as an interactive page. If the page and this file differ, this file is correct.
 
@@ -25,7 +25,7 @@ This file is the only specification of the chip. It contains the architecture, t
 
 ## 1. Sources
 
-Loom is our Baseline ([ADR 0005](adr/0005-transplant-a-baseline.md)). The version is `thomasgilbert481/tt_um_loom` at `bd6dc4d`, Apache-2.0. Our RTL is a fork of the Loom RTL. The RTL at `bd6dc4d` is identical to the RTL of the last complete Loom build (`19a5513`).
+Loom is our Baseline ([ADR 0005](adr/0005-transplant-a-baseline.md)). The version is `thomasgilbert481/tt_um_loom` at `bd6dc4d`, Apache-2.0. Loom is the default RTL source for the Threads and the Host Port. For each block, the owner can select a better source. The RTL at `bd6dc4d` is identical to the RTL of the last complete Loom build (`19a5513`).
 
 If two sources disagree, use the authority order in [golden-model.md](golden-model/golden-model.md#1-authority-order).
 
@@ -230,7 +230,7 @@ No rate in the target column is tested on our chip. A Thread must use the same n
 - SPI Target on a Lane is possible. We must measure its rate.
 - I²C 10-bit addresses and Fast-mode Plus are not in the scope.
 
-**Drawn Protocols.** We selected SpaceWire and UPDI ourselves. After the RTL freeze on Jan 8, a public random value selects two more protocols that sigrok can decode. We publish the method before the draw. We publish all results, also the failures. [levels.md](verification/levels.md#drawn-protocols) gives the procedure.
+**Drawn Protocols.** We selected SpaceWire and UPDI ourselves. After the RTL freeze, a public random value selects two more protocols that sigrok can decode. We publish the method before the draw. We publish all results, also the failures. [levels.md](verification/levels.md#drawn-protocols) gives the procedure.
 
 **Workload D.** Market data enters through SPI Target. At 390 kHz, a 36-byte ITCH Add Order takes approximately 0.75 ms. The latency measurement starts at the last bit, so it does not include this time.
 
@@ -238,9 +238,9 @@ No rate in the target column is tested on our chip. A Thread must use the same n
 
 ### 5.1 Clock
 
-The chip must close timing at **60 MHz in all corners** ([ADR 0007](adr/0007-60-mhz-all-corners.md)). The fallback is 40 MHz in all corners and 60 MHz in the typical corner. We make this decision on Dec 23.
+The chip must close timing at **60 MHz in all corners** ([ADR 0007](adr/0007-60-mhz-all-corners.md)). The fallback is 40 MHz in all corners and 60 MHz in the typical corner. We decide this before the RTL freeze.
 
-**Cut order on Dec 23, if the work is late:**
+**Cut order, if the chip must be smaller:**
 
 1. Remove the Ethernet receiver.
 2. Change to the fallback clock.
@@ -303,7 +303,7 @@ The estimated total is **69–78%**. The compared contest design with the highes
 - **Lane FIFOs:** a word must be available in the next clock (section 7.7). Each FIFO has one write register, and a clock gate opens one row of latches. AstraPIO uses this structure.
 - If the trial shows a timing or gate-level problem, use flip-flops for the FIFOs only.
 
-The trial synthesis on Dec 12 replaces these estimates with values for our own RTL.
+The trial synthesis replaces these estimates with values for our own RTL.
 
 ### 5.5 Build time
 
@@ -315,7 +315,7 @@ Our chip adds blocks to Loom. A build on GitHub is thus possibly too long. Use t
 2. The IIC-OSIC-TOOLS image on a local computer.
 3. A university server.
 
-Make a trial build in step 2 by Dec 12, also if GitHub is sufficient at that time. The local flow must have the same LibreLane and PDK versions as the Tiny Tapeout action.
+Make a trial build in step 2, also if GitHub is sufficient. The local flow must have the same LibreLane and PDK versions as the Tiny Tapeout action.
 
 ## 6. Blocks from Loom
 
@@ -339,7 +339,7 @@ Section numbers refer to the Loom documents at `bd6dc4d`. "SEM" is `SEMANTICS.md
 | `loom_be` | Bit engine for each Thread: shift, CRC, NRZI, Manchester, USB and CAN bit stuffing. The automatic mode is not built | SEM §6.9, §6.9.1 | None | 1, 2 | `L1-BE-*` |
 | `loom_etx` | 10BASE-T transmit serializer with CRC-32 | SEM §6.12 | None | 1, 2, formal | `ETX-*` |
 | `loom_pins` | Pin numbers, pin groups and output enables. An open-drain pin never drives high | SEM §6.3, ARCH §3.1 | Pin Owner, Lane writes, inversion | 1, formal | `L1-PINS`, `PIN-*` |
-| `loom_imem` | 512 × 16 SRAM with one port. A read takes 1 clock. The Host can write only when all Threads are stopped | SEM §6.11, ARCH §12 | March C− memory test, from TSE (PER2-42) | 1 | `L1-IMEM`, `MBIST-*` |
+| `loom_imem` | 512 × 16 SRAM with one port. A read takes 1 clock. The Host can write only when all Threads are stopped | SEM §6.11, ARCH §12 | March C− memory test, from TSE | 1 | `L1-IMEM`, `MBIST-*` |
 
 **New blocks**
 
@@ -738,7 +738,7 @@ The block adds one end word after each frame. The end word gives the CRC result,
 
 A word arrives every 96 clocks, which is 24 slots. If the Thread is late and the FIFO is full, the block discards the word and sets the overflow bit.
 
-The three CSR numbers are the same as in the Loom receiver (ISA 0.6.0). The bit fields are different. Fix them in the review on Dec 10.
+The three CSR numbers are the same as in the Loom receiver (ISA 0.6.0). The bit fields are different. Fix them before the ISA freeze.
 
 ### 9.4 Jitter
 
@@ -821,8 +821,8 @@ The check does not include Lane Memory. The Host loads a Lane with the RP2040 re
 | 10BASE-T does not operate at 50 MHz, and `bd6dc4d` cannot receive | 60 MHz gives 3 clocks per half-bit. Section 9 adds a receiver |
 | At least 33 Programs set their own tick for a fixed clock | Change and test `usb_ls_device`, `ps2_host` and `eth_tx` for 60 MHz |
 | Coverage bins are only in code (`test/cosim_coverage*.py`) | Our covergroups and testplan |
-| Some documents are out of date: the README shows 26 Programs (there are 184), and `VERIFICATION.md` lists CI jobs that do not exist | Run each claim again (PER2-19). For encodings, use `isa.yaml` and not ARCH §11.2 |
-| No pad timing | Gate-level simulation with SDF (PER2-56), and the SPI limits in section 7.8 |
+| Some documents are out of date: the README shows 26 Programs (there are 184), and `VERIFICATION.md` lists CI jobs that do not exist | Run each claim again. For encodings, use `isa.yaml` and not ARCH §11.2 |
+| No pad timing | Gate-level simulation with SDF, and the SPI limits in section 7.8 |
 | No statement about Instruction Memory after power-on | Read the memory after reset in a directed test, and record the result |
 
 ## 12. Comparison
@@ -872,7 +872,7 @@ The check does not include Lane Memory. The Host loads a Lane with the RP2040 re
 
 ## 13. Testpoints
 
-Each testpoint becomes an entry in `test/verif/testplan/` (PER2-66). [blocks.yaml](../test/verif/blocks.yaml) gives the bench that decides each testpoint.
+Each testpoint becomes an entry in `test/verif/testplan/`. [blocks.yaml](../test/verif/blocks.yaml) gives the bench that decides each testpoint.
 
 ### 13.1 PIO Lane
 
@@ -954,6 +954,6 @@ Each testpoint is a formal property and a directed test. EVT-10 is only a direct
 3. **Shared Bug test.** A check that does not use a Behavioural Model must find each Shared Bug ([golden-model.md](golden-model/golden-model.md#step-3-shared-bug-test)).
 4. **Protocol tests.** Each example Program runs against an independent bus model. A subset also runs at gate level.
 5. **Formal proofs.** The proofs include the Timing Contract, the Event Unit, pin ownership and the safety functions. They also include the reset state and the independence of a Lane load. If a proof has a depth limit, give the limit.
-6. **Event Unit equivalence.** If the Dec 23 decision is positive, prove that the SystemVerilog and Hardcaml versions are equivalent ([ADR 0004](adr/0004-hardcaml-dual-implementation-of-event-unit.md)).
+6. **Event Unit equivalence.** If we use the Hardcaml version, prove that the SystemVerilog and Hardcaml versions are equivalent ([ADR 0004](adr/0004-hardcaml-dual-implementation-of-event-unit.md)).
 7. **Coverage.** The tests must run each instruction. The report also shows the combinations of instructions, stalls and Matchers.
 8. **Physical design.** GDS, precheck and gate-level simulation must pass. The chip must agree with the clock target in section 5.1.

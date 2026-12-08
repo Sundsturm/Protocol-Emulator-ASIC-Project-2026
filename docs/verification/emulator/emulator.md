@@ -2,7 +2,7 @@
 
 The Emulator is an interactive program that runs our chip and shows its state. A user loads a Program, connects devices to the pins, and steps forward and back. The same screen can show a trading scenario.
 
-**Status, Dec 8, 2026:** planned. The folder is `emulator/`. A small version is committed for Dec 30.
+**Status, Dec 8, 2026:** planned. The folder is `emulator/`. Only a [UI prototype](../../emulator/ui/prototype/index.html) with sample data exists.
 
 **Contents**
 
@@ -14,7 +14,6 @@ The Emulator is an interactive program that runs our chip and shows its state. A
 6. [Server and messages](#6-server-and-messages)
 7. [What we take from the TI simulator](#7-what-we-take-from-the-ti-simulator)
 8. [Emulator and tests](#8-emulator-and-tests)
-9. [Schedule and cut order](#9-schedule-and-cut-order)
 
 ## 1. Purpose
 
@@ -168,17 +167,3 @@ The Emulator shows and explores. **It never decides a pass or fail result.**
 - If a user finds an error, save the session. The saved file becomes a Level 3 test.
 - If a Level 3 test fails, open its trace in the Replay engine.
 - The exchange, the order book and the devices are the same code in the Emulator and in Level 3. An error that is in the shared code can be in the two. For this reason, Level 3 also uses Judges and itch-book.
-
-## 9. Schedule and cut order
-
-| Date | Result |
-|---|---|
-| Dec 8 | [UI prototype](../../emulator/ui/prototype/index.html) with sample data |
-| Dec 18 | Engine interface and server, with one PIO Lane from the model |
-| Dec 30 | **Committed:** Model engine, Chip view, UART, SPI and I²C devices, Trading view with Workloads D and H |
-| Jan 8 | RTL engine, Replay engine, PRU engine and Compare view |
-| Jan 15 | Stretch: Replay in the browser without a server, then the model in Pyodide |
-
-If the work is late, remove the items in this order: model in Pyodide, browser replay, Compare view, RTL engine. Keep the Model engine with the Chip view.
-
-The Emulator must not delay the tape-out. It needs an owner who is not the verification lead ([question 64](../open-questions.md)).

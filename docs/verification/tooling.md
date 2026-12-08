@@ -64,12 +64,12 @@ We also use the OpenTitan testplan format through testplanner. Use SystemVerilog
 
 ## Dashboards and displays
 
-| Display | Question | Type | Tool | Date |
-|---|---|---|---|---|
-| [Emulator](../emulator/emulator.md) | What does the chip do in this clock? | Live, interactive | FastAPI, WebSocket, our own UI | Dec 30 |
-| Trading replay | What did the trading system do in this run? | Static page | FINOS Perspective | Dec 30 |
-| [DV dashboard](#dv-dashboard) | What is tested, and what is missing? | Static pages from CI | testplanner, Coverview, Scorecard page | Jan 8 |
-| [Block map](#visual-tools) | Which file, bench and result belong to this block? | Static page from CI | `blocks.yaml` | Jan 8 |
+| Display | Question | Type | Tool |
+|---|---|---|---|
+| [Emulator](../emulator/emulator.md) | What does the chip do in this clock? | Live, interactive | FastAPI, WebSocket, our own UI |
+| Trading replay | What did the trading system do in this run? | Static page | FINOS Perspective |
+| [DV dashboard](#dv-dashboard) | What is tested, and what is missing? | Static pages from CI | testplanner, Coverview, Scorecard page |
+| [Block map](#visual-tools) | Which file, bench and result belong to this block? | Static page from CI | `blocks.yaml` |
 
 ## DV dashboard
 
@@ -97,8 +97,6 @@ These four tools show results to a person. They do not decide a pass or fail res
 | **Block map page** | `test/verif/blocks.yaml`, test results, coverage | One static page. A click on a block shows its RTL, bench, testpoints, coverage and last result | Dashboard, write-up |
 
 The block map and the report show names of model files, but never model code.
-
-The [cut order](organization.md#8-order-dates-and-cut-order) removes the block map and the timing diagrams first. The first-difference report and the transaction view stay.
 
 ## Folders and commands
 
@@ -194,7 +192,7 @@ The unit is lines of Python, unless the table gives a different unit.
 
 ## Tool trials
 
-Do these trials in the first week. Stop each trial at the time limit.
+Stop each trial at the time limit.
 
 | Trial | Limit | Question | Alternative |
 |---|---|---|---|
@@ -205,7 +203,7 @@ Do these trials in the first week. Stop each trial at the time limit.
 | Covergroups | 2 h | Do bound covergroups compile with Loom, and are they in the `.info` file? | cocotb-coverage in the testplan report |
 | Dashboard | 2 h | Do testplanner and info-process operate on our first results? | `genhtml` |
 | pioemu | 2 h | Does pioemu run the official UART and SPI programs? | Manual results until a Pico is available |
-| PRU simulator | Done on Dec 8 | It runs a poll loop. It does not include the input delay ([evidence](../evidence/README.md#ti-pru-reaction)) | — |
+| PRU simulator | Done | It runs a poll loop. It does not include the input delay ([evidence](../evidence/README.md#ti-pru-reaction)) | — |
 | `order-matching` | 1 h | Does it give an event for each accept, fill and cancel, with a constant result for each seed? | Our own small matching code |
 | Emulator speed | 2 h | How many clocks each second does the Model engine show through WebSocket? | Send only changed values, and update the screen 20 times each second |
 | WaveDrom | 1 h | Does it draw a result row with 20 clocks and 10 signals clearly? | Our own small SVG script |

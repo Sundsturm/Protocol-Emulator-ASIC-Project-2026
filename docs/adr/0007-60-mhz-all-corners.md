@@ -1,5 +1,5 @@
 ---
-status: accepted Dec 7, 2026. Amended Dec 8 with values from the sign-off files. Decision about the fallback on Dec 23
+status: accepted Dec 7, 2026. Amended Dec 8 with values from the sign-off files. Decision about the fallback before the RTL freeze
 ---
 
 # 60 MHz in all corners, with a fallback
@@ -25,7 +25,7 @@ These two solutions are possibly not sufficient. The TSE settings in `config.jso
 
 ## Fallback
 
-We examine the slow corner on Dec 23. If it is not near the target, we use **40 MHz in all corners and 60 MHz in the typical corner**. Some Loom Programs then do not fit:
+We examine the slow corner before the RTL freeze. If it is not near the target, we use **40 MHz in all corners and 60 MHz in the typical corner**. Some Loom Programs then do not fit:
 
 | Protocol | Minimum of the Loom Program | At 60 MHz | At 40 MHz |
 |---|---|---|---|

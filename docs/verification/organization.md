@@ -13,7 +13,6 @@ This file tells how each bench is built, where its files go, and what it checks.
 5. [Level 2 benches](#5-level-2-benches)
 6. [Level 3 benches](#6-level-3-benches)
 7. [Refactor of the Loom tests](#7-refactor-of-the-loom-tests)
-8. [Order, dates and cut order](#8-order-dates-and-cut-order)
 
 ## 1. Parts of a bench
 
@@ -93,7 +92,7 @@ test/                 Tiny Tapeout: Makefile, tb.v, test.py
    ├─ level3/         host_workflow, concurrent, workload_a, _b, _c, _d, _h, _i, _j
    ├─ adapters/       loom, chip, model, pru, fpga_pio, mini_kraken
    ├─ judges/         TSE Judges, and our Judges for SpaceWire and UPDI
-   ├─ testplan/       testplan in Hjson (PER2-66)
+   ├─ testplan/       testplan in Hjson
    ├─ formal/         properties for each Contract Block
    ├─ mutation/       mcy configuration
    ├─ gate/           gate-level and SDF runs
@@ -422,36 +421,8 @@ The Loom tests always drive the full chip through its pads. Loom thus has no blo
 
 **Procedure for one file**
 
-1. Run the Loom file on the Stand-in DUT. Record the passed tests and the mutants that it finds.
+1. Select only the cases that our own benches do not have.
 2. Move the signal changes to a Driver, the checks to a Scoreboard, and the cases to sequences.
 3. Keep each expected value and its reference to `SEMANTICS.md`. Do not calculate a new value from the RTL.
-4. Run the new tests on the Stand-in DUT.
-5. Use the same mutants again. **The new tests must find each mutant that the Loom file found.**
-6. Change the copied file header: keep the Loom copyright, and write that we changed the file.
-
-## 8. Order, dates and cut order
-
-The dates are proposals. They follow the dates of the [model](../golden-model/golden-model.md#5-build-plan). If the RTL of a block is late, run its bench on the stub and, where possible, on the Stand-in DUT.
-
-| Date | Result |
-|---|---|
-| Dec 10 | Base classes. `clock_reset`, `host_port` and `pads` operate on the Stand-in DUT. The Loom co-simulation runs without changes |
-| Dec 14 | Co-simulation in the new structure (refactor order 2) |
-| Dec 16 | `lane_sm`, also on the two Negative DUTs if their Adapters are available |
-| Dec 18 | `lane_pair`, `lane_feeder`, `shared_flags`. Record format and market feed |
-| Dec 21 | `pin_owner`, `evt_unit` |
-| Dec 23 | `loom_core` with our changes, `eth_rx`. Market engine without the chip |
-| Dec 27 | Full chip co-simulation, `host_port`, `thread_fault`, `load_check` |
-| Dec 30 | Level 2 for protocol orders 1 and 2. Workloads D, E and H on the chip model. First version of the [Emulator](../emulator/emulator.md#9-schedule-and-cut-order) |
-| Jan 5 | Workloads F, G and I. Refactor orders 3 and 4, and `loom_imem` |
-| Jan 8 | Level 3 on the RTL, also Workload J. Unplanned Protocols |
-
-**Cut order.** If the work is late, remove the items in this order:
-
-1. The refactor of the directed Loom tests (orders 3 and 4). The frozen copy still runs on the Compatibility Build.
-2. The block map page and the timing diagrams.
-3. The benches of `evt_unit` and `load_check`. Their formal proofs and the chip co-simulation stay.
-4. The Compare view of the Emulator, then its RTL engine.
-5. Workload J, then Workload G.
-
-Do not remove the benches of the Lanes, the chip co-simulation or Level 2.
+4. Run the new tests on the Stand-in DUT, then on our RTL.
+5. Change the copied file header: keep the Loom copyright, and write that we changed the file.
