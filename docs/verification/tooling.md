@@ -199,7 +199,7 @@ Stop each trial at the time limit. Each trial has a GitHub sub-issue of #1. The 
 |---|---|---|---|---|---|
 | Allure | #11 | 1 h | Can Allure read the cocotb results? | JUnit files and a simple HTML table | Open |
 | PyVSC | #9 | 1 h | Does PyVSC operate with cocotb 2.1? | cocotb-coverage 2.0 and Python `random` | **Pass** |
-| FuseSoC | #10 | 1 h | Does `fusesoc run` start cocotb in the image? | cocotb Makefiles | Open |
+| FuseSoC | #10 | 1 h | Does `fusesoc run` start cocotb in the image? | cocotb Makefiles | **Pass with a workaround** |
 | TSE Judges | #12 | 2 h | Do the Judges operate on Loom pin traces without changes? | Our own small checkers | Open |
 | Covergroups | #8 | 2 h | Do bound covergroups compile with Loom, and are they in the `.info` file? | cocotb-coverage in the testplan report | Open |
 | Dashboard | #13 | 2 h | Do testplanner and info-process operate on our first results? | `genhtml` | Open |
@@ -239,6 +239,16 @@ PyVSC 1.1.0 operates with cocotb 2.1.0 in Icarus 14.0 and in Verilator 5.052.
 - **Test:** [`trials/pyvsc/`](../evidence/trials/pyvsc/). The DUT is the adder of the pyuvm trial. A `randobj` gives 200 items with a `dist` constraint and a sum constraint. A covergroup has two coverpoints and a cross.
 - **Result:** all 200 sums are correct. The cross coverage is 100 %. Seed 1 gives the same first item `(225, 22)` in the two simulators and in each run.
 - **Notes:** set the seed on each object with `obj.set_randstate(vsc.RandState.mkFromSeed(seed))`. PyVSC has no global seed. Write each weight of `vsc.dist` as `vsc.weight((low, high), w)`. One `randomize()` takes approximately 2 ms. For Workloads with many items, measure the time.
+
+#### FuseSoC (#10): Pass with a workaround
+
+FuseSoC 2.4.7 starts the pyuvm bench in Icarus and in Verilator. Set `GPI_USERS` before `fusesoc run`.
+
+- **Core:** [`trials/fusesoc/adder.core`](../evidence/trials/fusesoc/adder.core). It uses the edalize `sim` flow with `cocotb_module`. [`run.sh`](../evidence/trials/fusesoc/run.sh) starts the two targets.
+- **Result:** the pyuvm test passes in the two simulators.
+- **Workaround:** edalize 0.6.8 sets `LIBPYTHON_LOC`, but not `GPI_USERS`. cocotb 2.x needs `GPI_USERS`. Without it, the simulation stops with `No GPI_USERS specified`. `run.sh` sets `GPI_USERS="$(cocotb-config --libpython);$(cocotb-config --pygpi-entry-point)"`.
+- **Notes:** for Icarus, set `iverilog_options: ["-g2012"]`. Without it, Icarus does not read SystemVerilog. The cocotb test module must be in `PYTHONPATH`.
+- **Problem found:** the image sets `PYTHONPATH`. Thus the image packages hid the packages of `.venv`, for example pyvcd 0.4.2 and not 0.5.2. `scripts/setup_venv.sh` now puts `.venv` first, and `scripts/check_tools.sh` checks the location of each locked package.
 
 ## Reference requests
 

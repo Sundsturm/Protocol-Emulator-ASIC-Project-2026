@@ -1,0 +1,27 @@
+CAPI=2:
+# FuseSoC trial: start the cocotb and pyuvm bench of the pyuvm trial with `fusesoc run`.
+name: ::trial_adder:0
+
+filesets:
+  rtl:
+    files:
+      - ../pyuvm/adder.sv
+    file_type: systemVerilogSource
+
+targets:
+  sim_icarus:
+    flow: sim
+    flow_options:
+      tool: icarus
+      iverilog_options: ["-g2012"]
+      cocotb_module: test_adder
+    filesets: [rtl]
+    toplevel: adder
+  sim_verilator:
+    flow: sim
+    flow_options:
+      tool: verilator
+      cocotb_module: test_adder
+      verilator_options: ["-j", "1"]
+    filesets: [rtl]
+    toplevel: adder
