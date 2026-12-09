@@ -301,6 +301,17 @@ testplanner, info-process and Coverview operate on the results of the pyuvm benc
 - **Workaround 2:** testplanner writes the results page only if `-osum` is also given. Without `-osum`, the page has 0 bytes and the exit code is 0.
 - **Notes:** in the file map (`--testplan-file-map`), `source` and `cocotb_xml` are regular expressions for the full path, not globs. Give `-i` to `cocotbxml-to-hjson` as an absolute path. `info-process pack` needs `--config`, and each `.info` name must be `coverage_<type>_<dataset>.info`. `embed.py` of Coverview changes `dist/index.html`, so run it on a copy.
 
+#### Blocked trials
+
+These trials stay open. Each one needs a file or a block that is not available on Dec 9.
+
+| Trial | Issue | Necessary first |
+|---|---|---|
+| Covergroups | #8 | Loom in `third_party/loom` at `bd6dc4d` (PER2-19). A Verilator build of Loom needs much memory, so do not run it during a large build |
+| TSE Judges | #12 | Loom pin traces from PER2-19, and the TSE Judges at `97104e6` |
+| Icarus SDF | #15 | A gate-level netlist and an SDF file. LibreLane 3.1.0.dev3 in the image is older than Tiny Tapeout needs ([question 54](../open-questions.md)). Use the files of a GitHub Actions run of `gds.yaml` |
+| Emulator speed | #18 | The Model engine of the [Emulator](../emulator/emulator.md). It does not exist yet |
+
 ## Reference requests
 
 Find an existing project for each item before we write code.
