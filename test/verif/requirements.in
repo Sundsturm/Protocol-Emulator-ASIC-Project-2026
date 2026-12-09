@@ -32,3 +32,8 @@ rp2040-pio-emulator @ git+https://github.com/NathanY3G/rp2040-pio-emulator@df98f
 # DV dashboard (antmicro, Apache-2.0)
 testplanner @ git+https://github.com/antmicro/testplanner@4c190dd2f8e001af32d7b034ce65eec0abcdecdc
 info-process @ git+https://github.com/antmicro/info-process@58cb48acaf0f0644d10367319e50640970dfec1a
+
+# Emulator server (docs/emulator/emulator.md: FastAPI and WebSocket). Speed trial #18.
+fastapi==0.166.0
+uvicorn==0.56.0
+websockets==17.4

@@ -23,3 +23,4 @@ Do these steps first:
 | [loom](loom/) | #12 | `./judges.sh` |
 | [covergroups](covergroups/) | #8 | `./run.sh` |
 | [sdf](sdf/) | #15 | `./run.sh` |
+| [ws_speed](ws_speed/) | #18 | `./run.sh` |

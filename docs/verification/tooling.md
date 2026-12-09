@@ -40,7 +40,7 @@ The two lock files contain the exact versions. This table gives the main version
 | Tool | Version | Source | Use |
 |---|---|---|---|
 | cocotb | 2.1.0 | Image, venv | Testbench. `test/requirements.txt` also uses 2.1.0 |
-| pyuvm | #7 | 5.0.0 | Image, venv | Base of each [bench](organization.md#1-parts-of-a-bench) | Open |
+| pyuvm | 5.0.0 | Image, venv | Base of each [bench](organization.md#1-parts-of-a-bench). Trial #7: Pass |
 | Verilator | 5.052 | Image | **Primary simulator**, VCD waveforms, code coverage, covergroups. FST does not build in the image, because `lz4.h` is missing |
 | Icarus Verilog | 14.0 (devel) | Image | Gate-level simulation with SDF, determinism check |
 | Yosys with slang | 0.69, slang 11.0 | Image | Area, SystemVerilog input |
@@ -54,21 +54,22 @@ The two lock files contain the exact versions. This table gives the main version
 | Verible | v0.0-4294 | Image | Format and lint |
 | svlint | 0.9.5 | Local (MIT) | Lint rules in CI |
 | Python | 3.12.3 | Image | All scripts |
-| PyVSC | #9 | 1.1.0 | venv | Random inputs | Open |
+| PyVSC | 1.1.0 | venv | Random inputs. Trial #9: Pass |
 | cocotb-coverage | 2.0 | venv | Alternative to PyVSC |
 | cocotbext-uart, cocotbext-i2c | 0.1.4, 0.1.2 | venv (MIT) | Bus models |
 | cocotbext-spi | 0.6.2 | venv (MIT) | Bus model, modes 0–3 |
 | cocotbext-jtag | 0.4.0 | venv (MIT) | Bus model |
-| FuseSoC | #10 | 2.4.7 | Image, venv | One `.core` file for each DUT | Open |
+| FuseSoC | 2.4.7 | Image, venv | One `.core` file for each DUT. Trial #10: Pass with a workaround |
 | pyvcd, vcdvcd | 0.5.2, 2.6.0 | venv | Trace files |
-| WaveDrom | #19 | 2.0.3.post3 | venv | Timing diagrams | Open |
+| WaveDrom | 2.0.3.post3 | venv | Timing diagrams. Trial #19: Pass |
 | testplanner | `4c190dd` | venv (Apache-2.0) | Testplan report |
 | info-process | `58cb48a` | venv (Apache-2.0) | Coverage data for Coverview |
 | Coverview | `e02e77f` | Local (Apache-2.0) | Coverage dashboard. Built with Node.js 26.14.0 |
-| Allure | #11 | 2.46.2 | Local (Apache-2.0) | Result history. It needs Java 17 from the image | Open |
+| Allure | 2.46.2 | Local (Apache-2.0) | Result history. It needs Java 17 from the image. Trial #11: Pass with a workaround |
 | sigrok-cli, libsigrokdecode | 0.8.0-git-5df4311 | Local AppImage (GPL-3, tool only) | Second observer. sigrok has only nightly builds, so `tools.lock` records the SHA-256 |
 | itch-book | 0.2.1 | venv (MIT) | Reference order book |
-| pioemu | #14 | `df98f77f0a` | venv (Apache-2.0) | Check of the PIO Lane model. The pip name is `rp2040-pio-emulator` | Open |
+| fastapi, uvicorn, websockets | 0.166.0, 0.56.0, 17.4 | venv (MIT, BSD-3) | Emulator server and WebSocket. Trial #18: Pass with a workaround |
+| pioemu | `df98f77f0a` | venv (Apache-2.0) | Check of the PIO Lane model. The pip name is `rp2040-pio-emulator`. Trial #14: Pass with a workaround |
 | pioasm | 2.3.1 | Local, pico-sdk-tools (BSD-3) | Assembler for PIO Lane Programs |
 | pio_check | `7089bdd` | `MarcosAsh/protocol-emulator`, `pio/` (Apache-2.0) | Static timing of PIO Programs. Not installed: it needs OxCaml 5.2.0+ox, and we do not need it now (Dec 9). The OxCaml build stops with "out of memory" in a WSL with 7.6 GB |
 | pico-examples | `0d62f75baf` | `raspberrypi/pico-examples` (BSD-3) | Official PIO programs |
@@ -206,7 +207,7 @@ Stop each trial at the time limit. Each trial has a GitHub sub-issue of #1. The 
 | pioemu | #14 | 2 h | Does pioemu run the official UART and SPI programs? | Manual results until a Pico is available | **Pass with a workaround** |
 | PRU simulator | #16 | 1 h | It runs a poll loop and does not include the input delay ([evidence](../evidence/README.md#ti-pru-reaction)). Does it also run in the IIC-OSIC-TOOLS container? | Run it on Windows and copy the results | **Pass** |
 | `order-matching` | #17 | 1 h | Does it give an event for each accept, fill and cancel, with a constant result for each seed? | Our own small matching code | **Pass with a workaround** |
-| Emulator speed | #18 | 2 h | How many clocks each second does the Model engine show through WebSocket? | Send only changed values, and update the screen 20 times each second | Open |
+| Emulator speed | #18 | 2 h | How many clocks each second does the Model engine show through WebSocket? | Send only changed values, and update the screen 20 times each second | **Pass with a workaround** (stand-in engine) |
 | WaveDrom | #19 | 1 h | Does it draw a result row with 20 clocks and 10 signals clearly? | Our own small SVG script | **Pass** |
 | Surfer transactions | #20 | 2 h | Can Surfer show text from our Monitors adjacent to the pins? Which file format is necessary? | Text signals in an additional VCD file | **Pass** |
 | pyuvm | #7 | 2 h | Does one small bench operate with cocotb 2.1 in Verilator and Icarus? | Our own base classes with the same part names | **Pass** |
@@ -370,13 +371,24 @@ Icarus 14.0 (devel) applies the delays of an SDF file, but it ignores all timing
 - **Limit for our results:** a gate-level run in Icarus checks delays, but not setup, hold or pulse width. OpenSTA checks these. Write this limit with each gate-level result.
 - **Notes:** the PDK in the image (`c271a7e`) has the same typical liberty file as the CI PDK (`e73adb4`). The GDS workflow on GitHub stopped before Dec 9, because `info.yaml` had no title, author or description.
 
-#### Blocked trials
+#### Emulator speed (#18): Pass with a workaround (stand-in engine)
 
-These trials stay open. Each one needs a file or a block that is not available on Dec 9.
+The Model engine does not exist on Dec 9. The TI PRU simulator is the stand-in engine. The result shows the limit of the server and the WebSocket. Do the trial again with the Model engine.
 
-| Trial | Issue | Necessary first |
-|---|---|---|
-| Emulator speed | #18 | The Model engine of the [Emulator](../emulator/emulator.md). It does not exist yet |
+- **Files:** [`trials/ws_speed/`](../evidence/trials/ws_speed/). [`engine.py`](../evidence/trials/ws_speed/engine.py) puts the engine calls `load`, `step` and `observe` of the [Emulator](../emulator/emulator.md) on the PRU simulator. [`server.py`](../evidence/trials/ws_speed/server.py) is a FastAPI WebSocket. It sends `state` messages with the clock, the engine label and the changed values only. [`run.sh`](../evidence/trials/ws_speed/run.sh) runs [`bench.py`](../evidence/trials/ws_speed/bench.py), 3 s for each case, on one machine (no network).
+- **Packages:** fastapi 0.166.0, uvicorn 0.56.0 and websockets 17.4 are now in `requirements.in`.
+- **Result** (the program changes R30 each 3 clocks; `observe` reads 33 values):
+
+| Batch (clocks) | Engine alone (clocks/s) | WebSocket (clocks/s) | Messages/s | Bytes/message | WebSocket, 20 Hz (clocks/s) |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 84,368 | 24,050 | 24,050 | 96 | 144,801 |
+| 10 | 137,208 | 73,836 | 7,384 | 116 | 148,482 |
+| 100 | 148,898 | 128,360 | 1,284 | 117 | 141,774 |
+| 1000 | 144,305 | 145,919 | 146 | 117 | 148,097 |
+
+- **Finding:** with one message for each batch, the WebSocket limit is approximately 24,000 messages each second. With batches of 100 clocks or more, or with 20 messages each second, the WebSocket is not the limit: the engine is. At 20 Hz, the clocks each second are equal to the engine alone.
+- **Use:** send at most 20 `state` messages each second, with the changed values only (the alternative of the trial). The speed then depends only on the engine.
+- **Limit:** we did not measure the time to draw the screen in a browser.
 
 ## Reference requests
 
