@@ -15,3 +15,4 @@ Do these steps first:
 | [fusesoc](fusesoc/) | #10 | `./run.sh` |
 | [allure](allure/) | #11 | `./run.sh` |
 | [order_matching](order_matching/) | #17 | `python trial.py` |
+| [wavedrom](wavedrom/) | #19 | `python trial.py` |

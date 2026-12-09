@@ -207,7 +207,7 @@ Stop each trial at the time limit. Each trial has a GitHub sub-issue of #1. The 
 | PRU simulator | #16 | 1 h | Done on Windows only. It runs a poll loop and does not include the input delay ([evidence](../evidence/README.md#ti-pru-reaction)). Does it also run in the IIC-OSIC-TOOLS container? | Run it on Windows and copy the results | Open |
 | `order-matching` | #17 | 1 h | Does it give an event for each accept, fill and cancel, with a constant result for each seed? | Our own small matching code | **Pass with a workaround** |
 | Emulator speed | #18 | 2 h | How many clocks each second does the Model engine show through WebSocket? | Send only changed values, and update the screen 20 times each second | Open |
-| WaveDrom | #19 | 1 h | Does it draw a result row with 20 clocks and 10 signals clearly? | Our own small SVG script | Open |
+| WaveDrom | #19 | 1 h | Does it draw a result row with 20 clocks and 10 signals clearly? | Our own small SVG script | **Pass** |
 | Surfer transactions | #20 | 2 h | Can Surfer show text from our Monitors adjacent to the pins? Which file format is necessary? | Text signals in an additional VCD file | Open |
 | pyuvm | #7 | 2 h | Does one small bench operate with cocotb 2.1 in Verilator and Icarus? | Our own base classes with the same part names | **Pass** |
 | Icarus SDF | #15 | 2 h | Which SDF parts does Icarus ignore? | Give the limit with the results | Open |
@@ -270,6 +270,14 @@ order-matching 0.12.0 (MIT) gives a correct event for each fill, and the same se
 - **Seed:** seed 1 gives the same events, also the same `trade_id`, in each run. Seed 2 gives the same fills with different `trade_id` values.
 - **Workaround:** `place()` and `cancel_order()` return `None`, so there is no accept event and no cancel event. The Market Engine wrapper must write an accept event when it calls `place()`, and a cancel event when it calls `cancel_order()`. The wrapper has approximately 30 lines.
 - **Package problem:** the core module imports polars and pandera, but the package gives them only in the `[polars]` extra. `requirements.in` thus has `order-matching[polars]==0.12.0`.
+
+#### WaveDrom (#19): Pass
+
+The pip package wavedrom 2.0.3.post3 draws a result row with 20 clocks and 10 signals clearly. It needs no Node.js.
+
+- **Script:** [`trials/wavedrom/trial.py`](../evidence/trials/wavedrom/trial.py). It draws an example row: a Host FIFO push, a PIO Lane that sends the UART byte 0x55, and a pin and a Shared Flag. It writes `out/result_row.svg`.
+- **Result:** the clock numbers are on the top. Each bus value is easy to read. The three signal groups (Host, Lane 0, Pins) have labels. The width is approximately 940 pixels with `hscale: 1`.
+- **Notes:** each `wave` string must have exactly one character for each clock. The script checks this length, because WaveDrom does not give an error for a short string. Make each SVG from the result table with a script. Do not write the JSON by hand.
 
 ## Reference requests
 
