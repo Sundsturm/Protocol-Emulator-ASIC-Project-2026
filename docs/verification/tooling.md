@@ -26,6 +26,27 @@ To change a version:
 
 `/foss/designs` is on the host disk, so `/foss/designs/.local` stays after a rebuild of the container. Do not install tools in `~/.local`. A rebuild deletes that folder.
 
+### Status, Dec 9, 2026
+
+The setup of PER2-9 is complete. All 14 tool trials have a result (see [Trial results](#trial-results)).
+
+| Part | Status |
+|---|---|
+| Container tools, venv, local tools | `scripts/check_tools.sh --check` passes. No difference to `tools.lock` |
+| OxCaml and `pio_check` | Not installed. Not necessary now. The build stops with "out of memory" in a WSL with 7.6 GB |
+| Verilator FST | Does not build in the image (`lz4.h` is missing). Use VCD |
+| Tool trials | 14 of 14 have a result: 6 Pass, 8 Pass with a workaround, 0 Fail |
+| CI `gds`, `gl_test`, `precheck` | Pass. `info.yaml` has a title, an author, a description and the pinout of [spec.md](../spec.md#34-pins), section 3.4 |
+| CI `docs` | Failed because the pinout and the sections of `docs/info.md` were empty. They are filled on Dec 9 |
+| CI `viewer` | Fails: "Ensure GitHub Pages has been enabled". An owner of the repository must enable GitHub Pages, with "GitHub Actions" as the source |
+| CI `test` | Passes on the template design |
+
+**Open work:**
+
+- The top module is still the template `tt_um_example`. The planned name is `tt_um_protocol_emulator`. The top module and `loom_top` are not stubs yet. When they exist, `info.yaml`, `test/Makefile` and `test/tb.v` change, and the template test stops.
+- Do the speed trial (#18) again with the Model engine.
+- Give the limit of Icarus with each gate-level result: no setup, hold or width checks (#15).
+
 ## Tools and versions
 
 The two lock files contain the exact versions. This table gives the main versions only.
