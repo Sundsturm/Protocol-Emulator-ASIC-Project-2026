@@ -14,3 +14,4 @@ Do these steps first:
 | [pyvsc](pyvsc/) | #9 | `python run.py` |
 | [fusesoc](fusesoc/) | #10 | `./run.sh` |
 | [allure](allure/) | #11 | `./run.sh` |
+| [order_matching](order_matching/) | #17 | `python trial.py` |

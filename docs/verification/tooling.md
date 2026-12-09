@@ -205,7 +205,7 @@ Stop each trial at the time limit. Each trial has a GitHub sub-issue of #1. The 
 | Dashboard | #13 | 2 h | Do testplanner and info-process operate on our first results? | `genhtml` | Open |
 | pioemu | #14 | 2 h | Does pioemu run the official UART and SPI programs? | Manual results until a Pico is available | Open |
 | PRU simulator | #16 | 1 h | Done on Windows only. It runs a poll loop and does not include the input delay ([evidence](../evidence/README.md#ti-pru-reaction)). Does it also run in the IIC-OSIC-TOOLS container? | Run it on Windows and copy the results | Open |
-| `order-matching` | #17 | 1 h | Does it give an event for each accept, fill and cancel, with a constant result for each seed? | Our own small matching code | Open |
+| `order-matching` | #17 | 1 h | Does it give an event for each accept, fill and cancel, with a constant result for each seed? | Our own small matching code | **Pass with a workaround** |
 | Emulator speed | #18 | 2 h | How many clocks each second does the Model engine show through WebSocket? | Send only changed values, and update the screen 20 times each second | Open |
 | WaveDrom | #19 | 1 h | Does it draw a result row with 20 clocks and 10 signals clearly? | Our own small SVG script | Open |
 | Surfer transactions | #20 | 2 h | Can Surfer show text from our Monitors adjacent to the pins? Which file format is necessary? | Text signals in an additional VCD file | Open |
@@ -259,6 +259,17 @@ Allure 2.46.2 reads the cocotb `results.xml` files without a plugin, because the
 - **Workaround:** cocotb gives the same name to the test in each simulator. Allure then shows three equal names, `test_adder.AdderTest`. [`tag_results.py`](../evidence/trials/allure/tag_results.py) writes the simulator name into the suite and the class name. The report then has one suite for each simulator.
 - **Limit:** Allure gives no `historyId` to JUnit results. The report thus shows the trend of the full run, but no history for each test. If we need the history of each test, use `allure-pytest` or write Allure JSON results.
 - **Notes:** Allure needs Java. It uses approximately 1 GB of memory, so do not run it during a large build.
+
+#### order-matching (#17): Pass with a workaround
+
+order-matching 0.12.0 (MIT) gives a correct event for each fill, and the same seed gives the same result. It gives no event for an accept or a cancel. A small wrapper must make these events.
+
+- **Script:** [`trials/order_matching/trial.py`](../evidence/trials/order_matching/trial.py). Buy 10 at 100, buy 5 at 101, then sell 8 at 100. Then cancel the first buy, and sell 4 at 100.
+- **Fills:** the sell fills 5 at 101 against the better buy first, then 3 at 100. This is price-time priority at the price of the book order.
+- **Cancel:** the cancel is correct. The last sell does not fill against the cancelled order, and it stays in the book.
+- **Seed:** seed 1 gives the same events, also the same `trade_id`, in each run. Seed 2 gives the same fills with different `trade_id` values.
+- **Workaround:** `place()` and `cancel_order()` return `None`, so there is no accept event and no cancel event. The Market Engine wrapper must write an accept event when it calls `place()`, and a cancel event when it calls `cancel_order()`. The wrapper has approximately 30 lines.
+- **Package problem:** the core module imports polars and pandera, but the package gives them only in the `[polars]` extra. `requirements.in` thus has `order-matching[polars]==0.12.0`.
 
 ## Reference requests
 
