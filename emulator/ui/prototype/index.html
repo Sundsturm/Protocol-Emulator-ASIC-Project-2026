@@ -222,7 +222,7 @@ function frames(a,b){ // decoded frames in clocks a..b: [row, start, end, text]
 const PROG={
  L0:["Lane 0: SPI Controller",["out pins, 1  side 0 [1]","in  pins, 1  side 1 [1]"]],
  L1:["Lane 1: UART transmitter",["pull         side 1 [7]","set x, 7     side 0 [7]","out pins, 1","jmp x-- 2    [6]"]],
- T0:["Thread 0: Feeder of Lane 0",["POP   r0","LPUSH r0, 0","JMP   0"]],
+ T0:["Thread 0: Feeder of Lane 0",["POP   r0","LPUSH r0, r0, 0","JMP   0"]],
  T1:["Thread 1: I²C Target",["ARM   3          ; START, STOP","WAITP SCL, 1     ; on_start","SHI              ; take the bit","WAITP SCL, 0","DJNZ  r1, 1","SETP  SDA, 0     ; ACK","JMP   1"]],
  T2:["Thread 2",["HALT"]],T3:["Thread 3",["HALT"]]
 };

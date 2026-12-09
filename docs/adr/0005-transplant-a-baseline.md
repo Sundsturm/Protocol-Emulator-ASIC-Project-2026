@@ -1,5 +1,5 @@
 ---
-status: accepted Dec 7, 2026 (provisional since Dec 5). ADR 0007 supersedes the clock target. Amended Dec 8 with our checks, and for the source of each RTL block
+status: superseded by ADR 0010 on Dec 8, 2026. History: accepted Dec 7, provisional since Dec 5. ADR 0007 supersedes the clock target. Amended Dec 8 with our checks, and for the source of each RTL block
 ---
 
 # Loom is the Baseline, and each block can use a better source
@@ -20,7 +20,7 @@ Loom has three roles:
 2. **Stand-in DUT.** Our tests run on the Loom RTL until our RTL is available.
 3. **Default RTL source** for the Threads, the Host Port, the Instruction Memory and the Ethernet transmitter.
 
-We also use parts and ideas of other designs. [candidates.md](../candidates.md#blocks-and-ideas) lists each part and the reason.
+We also use parts and ideas of other designs. [sources.md](../sources.md) lists each part and its source.
 
 **Our own functions** are Event Units (ADR 0001), Pin Owner (ADR 0002) and PIO Lanes (ADR 0006). We also add the Ethernet receiver (ADR 0008) and the safety functions (ADR 0009).
 
@@ -59,6 +59,6 @@ Loom continues to change on its branch `erx`. We do not follow this branch.
 
 - **License:** keep each `LICENSE` and `NOTICE`. Mark each changed file. Name the authors of Loom, TSE and MarcosAsh in `info.yaml`, the README and the write-up.
 - **Judges can see the design as a fork.** The write-up must show our own functions clearly.
-- **Loom claims are partly verified.** We ran its software tests. We have not run its RTL tests. We do not plan to run its formal proofs or its layout.
-- **`loomsim` is not a source of truth.** We audit it first ([golden-model.md](../golden-model/golden-model.md)).
-- **ISA v1** is the Loom `isa.yaml` 0.5.0 and our new instructions.
+- **Loom claims are partly verified.** We ran its software tests and 219 of its RTL tests ([result](../evidence/README.md#loom-rtl-tests)). We do not plan to run its formal proofs or its layout.
+- **`loomsim` is not a source of truth.** We audit it first ([golden-model.md](../verification/golden-model/golden-model.md)).
+- **ISA v1** is the Loom `isa.yaml` 0.5.0 and our new instructions, with the changes of the [review](../isa/isa-review.md). The table is [isa/threads.yaml](../../isa/threads.yaml).

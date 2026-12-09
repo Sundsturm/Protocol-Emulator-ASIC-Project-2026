@@ -1,0 +1,13 @@
+; SPDX-License-Identifier: Apache-2.0
+; uart_rx: Receiver
+; Target:      8 clocks per bit
+; Start point: pico-examples pio/uart_rx
+; Status:      stub. The manifest isa/programs/programs.yaml has the same status.
+;
+; Pins:     the Host sets OUT_BASE, SET_BASE, IN_BASE and SIDESET_BASE.
+; Feeder:   write which Thread, or the Host, supplies the words.
+
+.program uart_rx
+.wrap_target
+    nop                                 ; stub
+.wrap

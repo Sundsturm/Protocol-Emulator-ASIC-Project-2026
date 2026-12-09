@@ -10,11 +10,11 @@ This folder contains our verification code. On Dec 8, 2026, it contains only the
 | [level2/](level2/README.md) | One protocol at a time, Workloads F and G | [levels.md](../../docs/verification/levels.md#3-level-2-protocol) |
 | [level3/](level3/README.md) | Host workflow, concurrent protocols, Workloads A to D and H to J | [levels.md](../../docs/verification/levels.md#4-level-3-system) |
 | [adapters/](adapters/README.md) | One Adapter for each design | [methodology.md](../../docs/verification/methodology.md#2-adapter-contract) |
-| [judges/](judges/README.md) | Independent checkers of the pins | [golden-model.md](../../docs/golden-model/golden-model.md#2-golden-reference-layers) |
+| [judges/](judges/README.md) | Independent checkers of the pins | [golden-model.md](../../docs/verification/golden-model/golden-model.md#2-golden-reference-layers) |
 | [testplan/](testplan/README.md) | Testplan in Hjson | [spec.md](../../docs/spec.md#13-testpoints) |
 | [formal/](formal/README.md) | Properties and proofs | [methodology.md](../../docs/verification/methodology.md#5-formal-proofs) |
 | [mutation/](mutation/README.md) | mcy configuration | [methodology.md](../../docs/verification/methodology.md#4-mutation-tests) |
 | [gate/](gate/README.md) | Gate-level and SDF runs | [methodology.md](../../docs/verification/methodology.md#6-timing-corners-and-variation) |
 | [viz/](viz/README.md) | Visual tools | [tooling.md](../../docs/verification/tooling.md#visual-tools) |
 
-The Behavioural Models are in [golden/](../../golden/README.md), which is closed to RTL authors.
+The Behavioural Models are in [test/golden/](../golden/README.md), which is closed to RTL authors.

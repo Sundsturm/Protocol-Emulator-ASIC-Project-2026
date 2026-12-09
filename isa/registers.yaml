@@ -1,0 +1,67 @@
+# SPDX-License-Identifier: Apache-2.0
+# Host registers of our own blocks. The idea of a register table comes from TSE.
+#
+# Status: proposal (docs/open-questions.md, question 58). The local addresses agree with
+# docs/rtl/rtl-organization.md section 10. "base" stays null until the question has an answer.
+#
+# addr    local word address in the block
+# access  rw, r (read only), w (write only), w1c (read, write 1 to clear)
+# fields  name: [high bit, low bit]. Bits that are not in the list read 0
+#
+# Not in this file:
+#   Loom registers      Loom docs/HOST_PROTOCOL.md, address spaces 0 to 5
+#   RP2040 PIO registers  RP2040 datasheet section 3.7, address space 6 (spec section 7.10)
+version: "1.0.0-draft"
+word_bits: 16
+
+blocks:
+  pin_owner:
+    base: null
+    spec: "3.5"
+    registers:
+      OWNER0: {addr: 0, access: rw, reset: 0x8888, fields: {pin0: [3, 0], pin1: [7, 4], pin2: [11, 8], pin3: [15, 12]}, doc: Owner codes of pins 0 to 3}
+      OWNER1: {addr: 1, access: rw, reset: 0x8888, fields: {pin4: [3, 0], pin5: [7, 4], pin6: [11, 8], pin7: [15, 12]}, doc: Owner codes of pins 4 to 7}
+      OWNER2: {addr: 2, access: rw, reset: 0x8888, fields: {pin16: [3, 0], pin17: [7, 4], pin18: [11, 8], pin19: [15, 12]}, doc: Owner codes of pins 16 to 19}
+      OWNER3: {addr: 3, access: rw, reset: 0x0088, fields: {pin20: [3, 0], pin21: [7, 4]}, doc: Owner codes of pins 20 and 21}
+      VIOL:   {addr: 4, access: w1c, reset: 0, fields: {threads: [3, 0], lanes: [5, 4]}, doc: Violation flags}
+      LOCK:   {addr: 5, access: w1c, reset: 0, fields: {error: [0, 0]}, doc: A write to a locked owner was ignored}
+
+  evt_unit:
+    base: null
+    copies: 4                 # one for each Thread
+    spec: "8.1"
+    registers:
+      M0_MASK:   {addr: 0, access: rw, reset: null, fields: {pins: [12, 0]}, doc: "Matcher 0: pins that must be steady"}
+      M0_VALUE:  {addr: 1, access: rw, reset: null, fields: {pins: [12, 0]}, doc: "Matcher 0: necessary levels"}
+      M0_EDGE:   {addr: 2, access: rw, reset: null, fields: {pin: [3, 0], rise: [4, 4], fall: [5, 5]}, doc: "Matcher 0: edge pin and edge type"}
+      M0_VECTOR: {addr: 3, access: rw, reset: null, fields: {address: [8, 0]}, doc: "Matcher 0: address of the handler"}
+      M1_MASK:   {addr: 4, access: rw, reset: null, fields: {pins: [12, 0]}, doc: "Matcher 1: pins that must be steady"}
+      M1_VALUE:  {addr: 5, access: rw, reset: null, fields: {pins: [12, 0]}, doc: "Matcher 1: necessary levels"}
+      M1_EDGE:   {addr: 6, access: rw, reset: null, fields: {pin: [3, 0], rise: [4, 4], fall: [5, 5]}, doc: "Matcher 1: edge pin and edge type"}
+      M1_VECTOR: {addr: 7, access: rw, reset: null, fields: {address: [8, 0]}, doc: "Matcher 1: address of the handler"}
+
+  thread_fault:
+    base: null
+    spec: "10.2"
+    registers:
+      FAULT: {addr: 0, access: r, reset: 0, fields: {threads: [3, 0]}, doc: Fault bits. A reset of the Thread clears its bit}
+      IDLE:  {addr: 1, access: rw, reset: 0x003F, fields: {levels: [5, 0]}, doc: Idle levels of pins 16 to 21}
+
+  load_check:
+    base: null
+    spec: "10.3"
+    registers:
+      LOAD_BEGIN:  {addr: 0, access: w, reset: 0, fields: {}, doc: "A write starts a load. It clears LOAD_OK and the CRC"}
+      LOAD_CRC_L:  {addr: 1, access: rw, reset: null, fields: {crc: [15, 0]}, doc: Expected CRC, bits 15 to 0}
+      LOAD_CRC_H:  {addr: 2, access: rw, reset: null, fields: {crc: [15, 0]}, doc: "Expected CRC, bits 31 to 16. A write starts the comparison"}
+      LOAD_STAT:   {addr: 3, access: w1c, reset: 0, fields: {ok: [0, 0], error: [1, 1]}, doc: "LOAD_OK (read only), and the start error"}
+
+  lanes_own:
+    base: 0xC0                # address space 6, byte offset 0x180 (spec section 7.10)
+    stride: 2                 # each register has a low and a high word
+    spec: "7.10"
+    registers:
+      FEEDER:   {addr: 0, access: rw, reset: null, fields: {lane0: [2, 0], lane1: [5, 3]}, doc: "Feeder: 0 to 3 is a Thread, 4 is the Host. The reset value is question 62"}
+      INV_OUT:  {addr: 1, access: rw, reset: 0, fields: {pins: [13, 0]}, doc: "Inversion of the output level, pins 0-7 and 16-21"}
+      INV_OE:   {addr: 2, access: rw, reset: 0, fields: {pins: [7, 0]}, doc: Inversion of the output enable}
+      LANE_ERR: {addr: 3, access: w1c, reset: 0, fields: {badop: [1, 0], feeder: [3, 2]}, doc: "Reserved encoding and Feeder error, one bit for each Lane"}

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// lane_feeder: Lets only the Feeder of a Lane use its FIFOs. Copies 16-bit Thread words into the two halves.
+// lane_feeder: Lets only the Feeder of a Lane use its FIFOs. A Thread writes 32 bits from two registers.
 // Contract: docs/spec.md section 3.6, 7.7. Ports: docs/rtl/rtl-organization.md (proposal).
 // STUB: no behaviour. All outputs are 0, so each test must fail.
 `default_nettype none
@@ -18,7 +18,7 @@ module lane_feeder (
     input  wire        w_pop,
     input  wire [1:0]  w_thread,
     input  wire        w_lane,
-    input  wire [15:0] w_data,
+    input  wire [31:0] w_data,
     input  wire [1:0]  h_tx_push,
     input  wire [31:0] h_tx_wdata,
     input  wire [1:0]  h_rx_pop,

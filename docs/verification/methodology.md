@@ -6,7 +6,7 @@ This file gives the methods that all Verification Levels use.
 |---|---|
 | What each level must show, and the Workloads | [levels.md](levels.md) |
 | How a bench is built, and what each bench checks | [organization.md](organization.md) |
-| Which source is correct | [golden-model.md](../golden-model/golden-model.md) |
+| Which source is correct | [golden-model.md](golden-model/golden-model.md) |
 | Which tools we use | [tooling.md](tooling.md) |
 
 The method has the name Deterministic Adversarial Protocol Verification (DAPV). Its source is [testbench-ideas.md](js-lite/testbench-ideas.md). In this file, "DUT" means the Stand-in DUT or our fork.
@@ -24,7 +24,7 @@ The method has the name Deterministic Adversarial Protocol Verification (DAPV). 
 
 ## 1. Rules for a neutral comparison
 
-These rules apply to our fork and to Loom, in Levels 2 and 3.
+These rules apply to our chip and to Loom, in Levels 2 and 3.
 
 1. Use only the pins for a pass or fail result. Do not use internal signals.
 2. Keep the Adapters small. A second person makes sure that an Adapter contains no protocol logic.
@@ -65,7 +65,7 @@ The benches of one block do not use an Adapter. They connect directly to the por
 - Include these data mutants: shift counter error of one, and exchanged FIFO full and empty.
 - Include these control mutants: incorrect priority, pin write from a non-owner, and incorrect reset.
 
-Mutation tests change only the RTL. The [Shared Bug test](../golden-model/golden-model.md#step-3-shared-bug-test) finds the bugs that they cannot find.
+Mutation tests change only the RTL. The [Shared Bug test](golden-model/golden-model.md#step-3-shared-bug-test) finds the bugs that they cannot find.
 
 ## 5. Formal proofs
 

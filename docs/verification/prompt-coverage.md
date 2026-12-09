@@ -16,13 +16,13 @@ We use the word "Level" for a layer of our tests. The word "tier" was also in us
 
 | Item in the prompt | Our plan |
 |---|---|
-| Cycle-accurate Python model with the same binary | Threads: Loom `loomsim`, after the [audit](../golden-model/golden-model.md#72-audit-of-loomsim). PIO Lanes: [our own model](../golden-model/golden-model.md#6-pio-lane-block) |
+| Cycle-accurate Python model with the same binary | Threads: Loom `loomsim`, after the [audit](golden-model/golden-model.md#72-audit-of-loomsim). PIO Lanes: [our own model](golden-model/golden-model.md#6-pio-lane-block) |
 | Separate observers for PC, FIFO, GPIO and IRQ | One [Monitor](organization.md#3-shared-agents) for each interface: pins, directions, FIFO levels, stalls, waits, flags and `HOST_IRQ` |
 | Comparison of pins, directions, FIFO levels and stalls in each clock | Loom `test/test_cosim.py`, and the same method for the Lanes |
 | First test with a small toggle or shift Program | Loom co-simulation already does this. First run it with Verilator (question 23) |
 | Verilator with FST waveforms | Yes. Icarus does the gate-level simulation with SDF |
 
-We add the [Shared Bug test](../golden-model/golden-model.md#step-3-shared-bug-test), which is not in the prompt.
+We add the [Shared Bug test](golden-model/golden-model.md#step-3-shared-bug-test), which is not in the prompt.
 
 ## Level 2 Protocol (tier 2)
 
@@ -46,7 +46,7 @@ We add the [Shared Bug test](../golden-model/golden-model.md#step-3-shared-bug-t
 
 | Item in the prompt | Our plan |
 |---|---|
-| Order book only in the testbench | Yes ([Workload D](market-engine.md#5-workload-d-tick-to-trade-and-relay)) |
+| Order book only in the testbench | Yes ([Workload D](../emulator/market-engine.md#5-workload-d-tick-to-trade-and-relay)) |
 | ITCH 5.0 bursts: Add Order, Executed, Cancel, Trade | Yes, and also Order Delete |
 | ITCH in 10BASE-T frames or SPI bursts | Input through SPI. Relay output through UART or 10BASE-T |
 | Essenceia `libitch.so` generates the frames | No. That library only decodes. We generate the frames from its XML layout |
@@ -62,7 +62,7 @@ We add the [Shared Bug test](../golden-model/golden-model.md#step-3-shared-bug-t
 | RP2040 PIO with 32 instructions, side-set and 24 GPIOs | Partial: 2 PIO Lanes use this architecture. The Threads use Loom. There are 19 Protocol Pins |
 | Clock of 50 MHz | 60 MHz in all corners, with a [fallback](../spec.md#51-clock) |
 | Examine the RTL first | We have only [stubs](../rtl/rtl-organization.md). We use the Stand-in DUT |
-| Folders `tb/`, `sim/`, `scripts/`, `firmware/` | `test/` for Tiny Tapeout, `firmware/`, and [`test/verif/`](organization.md#2-folders-and-files) for our tests |
+| Folders `tb/`, `sim/`, `scripts/`, `firmware/` | `test/` for Tiny Tapeout, `isa/programs/`, and [`test/verif/`](organization.md#2-folders-and-files) for our tests |
 | Commands `sim_tier1` to `sim_tier3` | The commands in the first table, and `make coverage` and `make dashboard` |
 | Report with latency, throughput and coverage | Metrics JSON, Markdown summary and dashboard |
 | Python 3.11 or later | The Python version of the IIC-OSIC-TOOLS image |

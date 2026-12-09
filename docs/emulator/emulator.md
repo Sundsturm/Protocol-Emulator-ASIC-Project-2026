@@ -61,12 +61,12 @@ All engines have the same calls. The UI thus does not depend on the engine.
 
 | Engine | Source | Label on the screen | Interactive |
 |---|---|---|---|
-| **Model** | Chip model in `golden/`, through [`predict`](../golden-model/golden-model-organization.md#3-connection-to-a-bench) | "Model: agreed with RTL at `<SHA>`", or "Model: not compared" | Yes |
+| **Model** | Chip model in `test/golden/`, through [`predict`](../verification/golden-model/golden-model-organization.md#3-connection-to-a-bench) | "Model: agreed with RTL at `<SHA>`", or "Model: not compared" | Yes |
 | **RTL** | Our RTL in Verilator | "RTL at `<SHA>`" | Yes, but `back` runs again from a snapshot or from the start |
 | **Replay** | Recorded RTL or gate-level traces | "Replay, recorded at `<SHA>`" | Forward and back only |
 | **PRU** | TI PRU simulator at `e9dc9b8` | "TI PRU simulator" | Yes. Compare view only |
 
-**Labels are mandatory.** Do not show a model as the chip. Co-simulation compares the model with the RTL in each clock, but a [Shared Bug](../golden-model/golden-model.md#step-3-shared-bug-test) can be in the two.
+**Labels are mandatory.** Do not show a model as the chip. Co-simulation compares the model with the RTL in each clock, but a [Shared Bug](../verification/golden-model/golden-model.md#step-3-shared-bug-test) can be in the two.
 
 No engine shows metastability or pad timing. Static timing and gate-level simulation check these subjects.
 
@@ -109,7 +109,7 @@ A device connects to the pins. Each device has these operations, as the TI `Devi
 | Position | Inventory, limits and risk state, emergency stop |
 | Latency | Distribution with p50, p95, p99, p99.9 and maximum |
 
-Workloads [D and H](../verification/market-engine.md) supply the data.
+Workloads [D and H](market-engine.md) supply the data.
 
 ### Compare view
 

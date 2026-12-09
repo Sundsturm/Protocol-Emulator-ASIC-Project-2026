@@ -9,8 +9,12 @@ These files let you repeat our checks of other designs. They are not a part of t
 | [fpga_pio_tb.v](fpga_pio_tb.v) | 7 checks from the RP2040 datasheet, and 3 controls | 7 fail. The 3 controls pass |
 | [mini_kraken_tb.sv](mini_kraken_tb.sv) | 4 checks from the RP2040 datasheet, and 1 control | 4 fail. The control passes |
 | [eth_rx_jitter.c](eth_rx_jitter.c) | Algorithm of the [Ethernet receiver](../spec.md#9-ethernet-receiver) with jitter | [Table in the specification](../spec.md#94-jitter) |
-| [rp2040_i2c_recording.py](rp2040_i2c_recording.py) | Cycle counts in a recording of a real RP2040 | [Table in golden-model.md](../golden-model/golden-model.md#62-recorded-rp2040-run) |
+| [rp2040_i2c_recording.py](rp2040_i2c_recording.py) | Cycle counts in a recording of a real RP2040 | [Table in golden-model.md](../verification/golden-model/golden-model.md#62-recorded-rp2040-run) |
 | [pru_reaction.py](pru_reaction.py) | Clocks from pin to pin in the TI PRU simulator | [TI PRU reaction](#ti-pru-reaction) |
+| [isa_profile.py](isa_profile.py) | Slots of each Thread instruction in the Loom protocol tests | [Instruction use](#instruction-use) |
+| [scope_isa.py](scope_isa.py) | Thread instructions in the 9 Loom Programs of our scope | [Instructions in our scope](#instructions-in-our-scope) |
+| [unused_bits.py](unused_bits.py) | Unused bits in the Thread instructions and the Loom Programs | [Unused instruction bits](#unused-instruction-bits) |
+| [loom_rtl.py](loom_rtl.py) | Loom cocotb tests on the Loom RTL | [Loom RTL tests](#loom-rtl-tests) |
 
 ## Commands
 
@@ -104,4 +108,74 @@ Each Tiny Tapeout build has an artifact with the name `tt_submission`. Its file 
 | TSE `97104e6` | `pytest verif/judges`, then `pytest model tools` | 701 passed, 7 skipped |
 | Loom deadline count | 12 firmware test files, with a counter in `loomsim` | 131 tests passed. Approximately 29,000 deadline waits, 0 late |
 
-We did not run the RTL tests, the formal proofs or the hardening of these designs.
+We did not run the formal proofs or the hardening of these designs. We ran RTL tests only on Loom.
+
+## Loom RTL tests
+
+Tools: Icarus Verilog 12 and cocotb 2.0.1 on Windows, without `make`. The design is Loom at `bd6dc4d`. The simulation has no gate delays.
+
+| Tests | Passed | Failed |
+|---|---:|---:|
+| ALU and FIFO | 14 | 0 |
+| Host, control, pins, timing, interrupt, bit engine, deadline write, memory, Ethernet serializer | 113 | 0 |
+| Random co-simulation with `loomsim`, 48,048 clocks, and two related tests | 3 | 0 |
+| Protocols: UART, SPI, SPI Target, I²C, I²C Target, USB, CAN, JTAG, SWD, PS/2, Ethernet transmit, four at once | 89 | 0 |
+
+We did not run `test_uart` and `test_flops`.
+
+```
+python loom_rtl.py <Loom copy> build_alu test_alu,test_fifo
+```
+
+## Instruction use
+
+The 12 protocol test files ran on `loomsim`: 131 tests passed. The header of `isa_profile.py` gives the commands and the limits.
+
+| Test file | Completed slots | Stalled slots | Busy |
+|---|---:|---:|---:|
+| UART | 6,675 | 149,519 | 4.3% |
+| SPI Controller | 12,881 | 11,161 | 53.6% |
+| SPI Target | 20,968 | 15,503 | 57.5% |
+| I²C Controller | 10,055 | 23,179 | 30.3% |
+| I²C Target | 60,205 | 108,011 | 35.8% |
+| USB | 48,223 | 58,854 | 45.0% |
+| JTAG | 2,415 | 4,299 | 36.0% |
+| SWD | 13,122 | 14,968 | 46.7% |
+| PS/2 | 1,396 | 205,104 | 0.7% |
+| CAN | 27,075 | 374,191 | 6.7% |
+| Ethernet transmit | 47,326 | 311,342 | 13.2% |
+| Four at once | 3,756 | 23,462 | 13.8% |
+
+The most frequent instructions are `WAITD` 13.6%, `JP` 11.4%, `DJNZ` 7.8%, `SETP` 7.5% and `SETD` 4.8%. These tests do not run `SHL`, `SHR`, `ROR`, `NEG`, `HALT`, `WAITS` and `DLY`.
+
+## Unused instruction bits
+
+The script counts the 16-bit words that are instructions. It counts them again with the rule that all unused bits must be 0. Data words are not in the Program count.
+
+```
+python -B docs/evidence/unused_bits.py <Loom copy>/firmware
+```
+
+| Value | Result |
+|---|---:|
+| Instructions with unused bits | 32 of 69 |
+| Instruction words now | 46,280 |
+| Instruction words with the rule | 28,782 |
+| Instruction words in the 184 Programs | 25,684 |
+| Of these, words with an unused bit that is not 0 | 0 |
+
+## Instructions in our scope
+
+The script counts the words in the code and not the instructions that run. Data words are not in the count.
+
+```
+python -B docs/evidence/scope_isa.py <Loom copy>/firmware
+```
+
+| Value | Result |
+|---|---:|
+| Instruction words in the 9 Programs | 1,278 |
+| Different instructions | 57 of 69 |
+| Words that the 35 most frequent instructions cover | 91.7% |
+
+The Programs do not use `SHL`, `SHR`, `ROR`, `NEG`, `HALT`, `WAITS` and `DLY`. They also do not use our five additions.

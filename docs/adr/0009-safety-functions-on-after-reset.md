@@ -17,7 +17,7 @@ The chip connects to real buses. A late or damaged Program can drive a line at a
 
 [spec.md sections 3.5 and 10](../spec.md#10-safety-functions) contain the contract.
 
-## The Compatibility Build
+## The Compatibility Build (removed by ADR 0010)
 
 The Loom test suite loads Programs without a CRC and without Pin Owners. It thus cannot pass on our chip. The build parameter `LOOM_COMPAT` removes the safety functions. The Loom suite must pass on that build without changes, and our own tests check the chip.
 

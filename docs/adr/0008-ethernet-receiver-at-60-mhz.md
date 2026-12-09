@@ -35,6 +35,6 @@ The block has the structure of the MarcosAsh receiver. We change two items:
 
 - The receiver operates only at 60 MHz. We remove it before we change to the 40 MHz fallback.
 - The chip has falling-edge flip-flops. The timing analysis and the gate-level tests must include the half-clock path.
-- The receiver uses the CSR numbers 0x1B to 0x1D. The edge timestamp uses 0x1E, and only 0x1F stays free.
+- The receiver uses the CSR numbers 0x1B to 0x1D. The edge timestamp uses 0x1E. 0x1F is free, and the unused bits of `CSRR` and `CSRW` permit more numbers later.
 - The claim has a limit. With worst-case two-level jitter, the simulation loses 0.6% of the short frames. We do not write "IEEE 802.3 compliant".
 - Name MarcosAsh and Loom as sources in `info.yaml`, the README and the write-up. Keep the Apache-2.0 license.

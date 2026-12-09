@@ -19,7 +19,7 @@ _Avoid_: GPIO, I/O (these words include the Host Port pins)
 ## Execution
 
 **Thread**:
-One of the execution contexts from the Baseline, with its own program counter, registers and timer. All Threads use one shared pipeline in turn.
+An execution context that makes decisions: frames, checks and replies. It has its own program counter and registers. Its architecture is not selected (ADR 0010).
 _Avoid_: State Machine, core, engine, CPU
 
 **PIO Lane**:
@@ -79,6 +79,16 @@ _Avoid_: capture, event time, stamp
 **Pin Owner**:
 The Thread, the PIO Lane or the group that the Host permits to drive a Protocol Pin. All Threads and Lanes can read all pins.
 _Avoid_: pin priority, pin assignment
+
+## Architecture selection
+
+**Critical Loop**:
+One of the five short protocol tasks that each architecture option must do. We count its clocks and its code.
+_Avoid_: kernel, benchmark, hot loop
+
+**Helper**:
+A small hardware block that does one bit task for a Thread, for example CRC or bit stuffing. For tests, write "test helper".
+_Avoid_: accelerator, assist, coprocessor
 
 ## Protocols
 
@@ -157,15 +167,15 @@ A design that we examined as a possible start for our chip.
 _Avoid_: competitor, reference design
 
 **Baseline**:
-The design whose instruction set and behaviour we use for the Threads. It is the default RTL source for them, but not the only reference.
+An old term for Loom, from ADR 0005. Our chip has no Baseline now (ADR 0010). Do not use this term in new text.
 _Avoid_: base, template
 
 **Stand-in DUT**:
-The RTL of the Baseline without changes. It is the device under test until our RTL is available.
+The RTL of Loom without changes. We use it to test our benches until our RTL is available. It does not define our chip.
 _Avoid_: reference design, mock
 
 **Compatibility Build**:
-A version of our chip without Pin Owner and safety functions. Only the test suite of the Baseline uses it, and we do not submit it.
+A removed plan: a version of our chip that could pass the Loom tests (ADR 0010).
 _Avoid_: Loom mode, debug build
 
 **Negative DUT**:
@@ -205,7 +215,7 @@ A repeatable pattern of pin traffic with a seed. It measures latency, interferen
 _Avoid_: benchmark, test vector, stimulus
 
 **Scorecard**:
-The frozen weights and formulas that convert measured results into an estimate of the judges' view. Our chip and the Baseline have measured values. Other designs have self-reported values.
+The frozen weights and formulas that convert measured results into an estimate of the judges' view. Our chip and Loom have measured values. Other designs have self-reported values.
 _Avoid_: ranking, leaderboard
 
 **Tick-to-Trade Latency**:

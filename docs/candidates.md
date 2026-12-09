@@ -6,7 +6,7 @@ We examined seven designs on Dec 4, 2026, and again on Dec 7 and 8. The second e
 - **Our test:** a test or a synthesis that we ran. [evidence](evidence/README.md) gives the commands.
 - **Claim:** a statement of the author that we did not check.
 
-Loom is the Baseline ([ADR 0005](adr/0005-transplant-a-baseline.md)). This file also supplies data for the [Scorecard](verification/scorecard.md).
+No design is the Baseline of our chip ([ADR 0010](adr/0010-own-architecture.md)). We use these designs for numbers and ideas. This file also supplies data for the [Scorecard](verification/scorecard.md). [sources.md](sources.md#9-versions) gives the versions.
 
 ## Did the contest designs reach their specifications?
 
@@ -42,7 +42,7 @@ No contest design runs RP2040 instructions directly. MarcosAsh translates them.
 - **CI file:** 808 cocotb tests pass on its newest branch.
 - **Wires are the problem.** The layout has 2.9 m of wire, and TSE has 1.5 m.
 - **New work:** the branch `erx` adds an Ethernet receiver. It has no layout yet. The author decides on Dec 20.
-- [Limits of its model](golden-model/golden-model.md#71-limits-of-loomsim).
+- [Limits of its model](verification/golden-model/golden-model.md#71-limits-of-loomsim).
 
 ### TSE (Sameerakhatoon)
 
@@ -68,6 +68,27 @@ The first version of this file said that the design has only simple tests. This 
 - 71 of 72 local test suites pass (claim).
 - 9 formal proofs for pin ownership and memory (claim).
 
+## Where our chip must be better
+
+We have no measured value for our chip, because no block is built. We can thus claim no row of this table today. The column "Target" comes from [spec.md](spec.md) or from a proposal.
+
+| Subject | Best of the other designs | Target | If we reach it |
+|---|---|---|---|
+| Clock in the slow corner | TSE, 66.4 MHz (CI file) | 60 MHz | **Sufficient.** More clock gives no new protocol |
+| RP2040 programs without changes | None. MarcosAsh translates them | Official programs run on a Lane | **Better** |
+| Fast pins and decisions on one chip | No design has RP2040 lanes adjacent to processors | Lanes, Threads and Events | **Different** |
+| Protection of pins | Rishadd: owner lock. MarcosAsh: release on a missed deadline | The two functions together, and a Load Check | **Better** |
+| Independent references | TSE: own Judges | Datasheets, external bus models, TSE Judges and sigrok | **Better** |
+| 10BASE-T receive | MarcosAsh, at 40 or 50 MHz (claim) | At 60 MHz | Equal |
+| SPI Target | TSE, 3.3 MHz (claim) | 469 kHz. [Proposal I6](isa/isa-improvements.md#i6-move-spi-target-to-a-lane): 3.75 MHz | Worse without I6 |
+| Timing proof of a Program | MarcosAsh, on the chip | Check in the tools, and a Fault | Worse |
+| Program memory | TSE 512×32, MarcosAsh 3 × 512×16 | 512×16 and 32×16 | Worse |
+| Number of Programs | Loom, 184 | 23 | Worse. Each of our Programs must pass an external check |
+| Drawn or sealed protocols | MarcosAsh, 14 (claim) | 2, and 2 that we selected | Worse |
+| Test on real hardware | MarcosAsh, 42 runs on an FPGA. Rishadd, full chip on an FPGA (claims) | PYNQ-Z1 | Equal |
+
+**Priority:** first 60 MHz and the Lanes, then the external checks, then the FPGA. The [RTL note](rtl/rtl-improvements.md) and the [ISA note](isa/isa-improvements.md) give the work.
+
 ## PIO designs
 
 | Design | License | ISA | State Machines | Memory | Data width | Target | Our test |
@@ -80,32 +101,11 @@ The first version of this file said that the design has only simple tests. This 
 - **mini_kraken** says that AI did much of the work. Its 9 tests pass, but they do not test the details of the instructions.
 - **AstraPIO** has documents in French. One engine runs short programs. A second engine receives a pulse stream, for example for WS2812 LEDs, replaces the first 1 to 24 bits and sends the stream again. The author says that the IHP26b shuttle accepted it.
 
-[golden-model.md](golden-model/golden-model.md#9-negative-duts) lists the bugs. They show which details of the datasheet an implementer misses.
+[golden-model.md](verification/golden-model/golden-model.md#9-negative-duts) lists the bugs. They show which details of the datasheet an implementer misses.
 
 ## Blocks and ideas
 
-### Adopted
-
-| Part | Source | Use | Decision |
-|---|---|---|---|
-| Full design and Programs | Loom | Baseline | [ADR 0005](adr/0005-transplant-a-baseline.md) |
-| 10BASE-T receiver structure | MarcosAsh | Ethernet receiver | [ADR 0008](adr/0008-ethernet-receiver-at-60-mhz.md) |
-| Gain schedule of the receiver | Loom `erx` | Ethernet receiver | ADR 0008 |
-| Edge timestamp | TI eCAP, TSE, MarcosAsh | Event Unit | [ADR 0001](adr/0001-n-state-machines-with-event-unit.md) |
-| Owner lock and violation flags | Rishadd | Pin Owner | [ADR 0002](adr/0002-host-assigned-pin-ownership.md) |
-| Pin release on a missed deadline | MarcosAsh | Safety functions | [ADR 0009](adr/0009-safety-functions-on-after-reset.md) |
-| Idle level of each output | TSE | Safety functions | ADR 0009 |
-| CRC-32 check of a load | TSE | Safety functions | ADR 0009 |
-| Latch memory | TSE, AstraPIO | Lane Memory and Lane FIFOs | [ADR 0006](adr/0006-pio-lanes-beside-loom-threads.md) |
-| March C− memory test | TSE | Instruction Memory | [methodology.md](verification/methodology.md#8-memory-test-and-self-test) |
-| Layout settings for three corners | TSE `config.json`, `tse.sdc` | Work for 60 MHz | [ADR 0007](adr/0007-60-mhz-all-corners.md) |
-| Judges | TSE | Protocol tests | [tooling.md](verification/tooling.md) |
-| Recording of an official PIO program on a real RP2040 | MarcosAsh | Check of the PIO Lane model | [golden-model.md](golden-model/golden-model.md#62-recorded-rp2040-run) |
-| Gate-level tests with SDF | MarcosAsh | Corner simulation | tooling.md |
-| Static timing of PIO programs | MarcosAsh `pio_check` | Check of Lane Programs | tooling.md |
-| Public draw of protocols | MarcosAsh | Proof of flexibility | [levels.md](verification/levels.md#drawn-protocols) |
-| Pico as the Host of an FPGA | Rishadd | PYNQ-Z1 test | [Open question 7](open-questions.md) |
-| Wrong PIO details | fpga_pio, mini_kraken | Negative DUTs | [golden-model.md](golden-model/golden-model.md#9-negative-duts) |
+[sources.md](sources.md) lists each part that we use, with its source and the decision. This section gives the parts that we do not use.
 
 ### Rejected
 
@@ -136,28 +136,6 @@ The AM335x is a large processor. We compared each group in its block diagram wit
 | UART, SPI, I²C, CAN, USB, Ethernet MAC, McASP | Not adopted. They are constant protocol blocks, and the contest asks for programmable protocols |
 | Cortex-A8, graphics, display, DDR, crypto, ADC | Not possible or not related |
 
-## License duties
-
-| License | Duty |
-|---|---|
-| Apache-2.0 | Keep `LICENSE`, `NOTICE` and the copyright headers. Mark each file that we change. Name the author in `info.yaml`, the README and the write-up |
-| BSD-2-Clause | Keep the copyright notice and the license text in the source and the documents |
-| MIT | If we copy the code into our repository, keep the copyright notice |
-
-## Versions
-
-| Repository | Version that we examined |
-|---|---|
-| [thomasgilbert481/tt_um_loom](https://github.com/thomasgilbert481/tt_um_loom) | `bd6dc4d`, and branch `erx` at `73faa1f` |
-| [Sameerakhatoon/Jane-Street-Protocol-Emulator-ASIC-Competition](https://github.com/Sameerakhatoon/Jane-Street-Protocol-Emulator-ASIC-Competition) ("TSE") | `97104e6` |
-| [MarcosAsh/protocol-emulator](https://github.com/MarcosAsh/protocol-emulator) | `7089bdd`. The local copy is `368ac5d` |
-| [Rishadd/protocol_emulator](https://github.com/Rishadd/protocol_emulator) | `ab665d6` |
-| [fvannel/AstraPIO](https://github.com/fvannel/AstraPIO) | `2e645a4` |
-| [matztron/tto_mini_kraken_IHP26b](https://github.com/matztron/tto_mini_kraken_IHP26b) | `abb5d50` |
-| [lawrie/fpga_pio](https://github.com/lawrie/fpga_pio) | `f38be97` |
-
-Local copies of the first three are in `D:\James\Knowledge Base\test-protocol\`.
-
 ## Loom acceptance
 
 Record the results of the Loom test suite here.
@@ -165,9 +143,9 @@ Record the results of the Loom test suite here.
 | Check | Necessary? | Result |
 |---|---|---|
 | The version is recorded, and `LICENSE` is present | Yes | `bd6dc4d`, present |
-| The Loom tests run with our tools | Yes | Software: 3,528 passed, 1 skipped. RTL: not done |
+| The Loom tests run with our tools | Yes | Software: 3,528 passed, 1 skipped. RTL: 219 passed, 0 failed ([list](evidence/README.md#loom-rtl-tests)) |
 | The assembler builds a UART TX Program | Yes | Yes, in the software tests |
-| cocotb can load a Program through the Host Port | Yes | Not done by us |
+| cocotb can load a Program through the Host Port | Yes | Yes, in the RTL tests |
 | Yosys gives an area value that we can repeat | Recommended | 334,397 µm² without the SRAM |
 | The CI status of this version is recorded | Recommended | The RTL is equal to `19a5513`. All jobs of run 46313190860 passed |
 | The formal proofs run | Recommended | Not done |

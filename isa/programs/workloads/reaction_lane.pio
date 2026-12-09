@@ -1,0 +1,13 @@
+; SPDX-License-Identifier: Apache-2.0
+; reaction_lane: Workload E, PIO Lane
+; Target:      4 clocks
+; Start point: spec section 5.2
+; Status:      stub. The manifest isa/programs/programs.yaml has the same status.
+;
+; Pins:     the Host sets OUT_BASE, SET_BASE, IN_BASE and SIDESET_BASE.
+; Feeder:   write which Thread, or the Host, supplies the words.
+
+.program reaction_lane
+.wrap_target
+    nop                                 ; stub
+.wrap

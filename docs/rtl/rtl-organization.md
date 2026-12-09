@@ -1,6 +1,8 @@
 # RTL organization
 
-This file divides the chip into RTL files. For each file, it gives the purpose, the ports and the necessary behaviour. [spec.md](../spec.md) tells what the chip must do. If the two files differ, `spec.md` is correct.
+> **On hold.** All `loom_*` files, section 4 and step 1 of the build order describe the old Threads. The Lane, pin, flag and receiver files continue. [ADR 0010](../adr/0010-own-architecture.md) stopped the use of Loom for the chip. Do not implement or extend this part.
+
+This file divides the chip into RTL files. For each file, it gives the purpose, the ports and the necessary behaviour. [spec.md](../spec.md) tells what the chip must do. If the two files differ, `spec.md` is correct. [rtl-improvements.md](rtl-improvements.md) gives the work for 60 MHz. [sources.md](../sources.md#4-rtl) gives the sources for each block.
 
 **Status, Dec 8, 2026: proposal.** The RTL owner of each block accepts or changes the ports ([question 58](../open-questions.md)). After the acceptance, change a port of a Contract Block only together with its bench and its model.
 
@@ -9,7 +11,7 @@ This file divides the chip into RTL files. For each file, it gives the purpose, 
 1. [From system to block](#1-from-system-to-block)
 2. [Rules](#2-rules)
 3. [File map](#3-file-map)
-4. [Changes to Loom files](#4-changes-to-loom-files)
+4. [Threads, Host Port and pins](#4-threads-host-port-and-pins)
 5. [PIO Lanes](#5-pio-lanes)
 6. [Feeder and Shared Flags](#6-feeder-and-shared-flags)
 7. [Event Unit](#7-event-unit)
@@ -31,7 +33,7 @@ We start with the tasks of the chip. Each task shows which blocks must operate t
 | A Thread is late | `loom_core` → `thread_fault` → `pin_owner` → pins |
 | An Ethernet frame arrives | Pin → `eth_rx` → CSR read in `loom_core` |
 
-The files form this tree. The sign `*` shows a new file, and `+` shows a Loom file that we change. A number in parentheses is the number of copies.
+The files form this tree. The sign `*` shows a new file, and `+` shows a file that starts from a different design and that we change. A number in parentheses is the number of copies.
 
 ```
 tt_um_<name>.v +                 pads
@@ -44,7 +46,7 @@ tt_um_<name>.v +                 pads
    │  ├─ loom_imem_macro.v       SRAM macro
    │  └─ imem_mbist.sv *         March C− test, from TSE
    ├─ loom_core.v +              pipeline of the 4 Threads
-   │  ├─ loom_decode.v +         generated from isa.yaml
+   │  ├─ loom_decode.v +         generated from threads.yaml
    │  ├─ loom_regfile.v, loom_alu.v, loom_timer.v, loom_be.v, loom_fifo.v
    │  ├─ evt_unit.sv * (4)       Event Unit of each Thread
    │  │  └─ evt_matcher.sv * (2)
@@ -82,7 +84,7 @@ The files are in these folders:
 | `safety/` | `thread_fault`, `load_check` |
 | `ethernet/` | `loom_etx`, `eth_rx` and its submodules |
 
-**Paths for Tiny Tapeout.** `info.yaml` and `test/Makefile` use paths from `src/`, for example `rtl/lanes/lane_sm.sv`. The Tiny Tapeout tools accept subfolders, but not `*`. `src/config.json` stays in `src/`. When you copy the Loom files, also change the paths in the Loom `config.json`. The first GDS job after the move must confirm this layout.
+**Paths for Tiny Tapeout.** `info.yaml` and `test/Makefile` use paths from `src/`, for example `rtl/lanes/lane_sm.sv`. The Tiny Tapeout tools accept subfolders, but not `*`. `src/config.json` stays in `src/`. The first GDS job after the move must confirm this layout.
 
 ## 2. Rules
 
@@ -94,20 +96,20 @@ The files are in these folders:
 - `lane_pair`, `lane_sm` and `eth_rx` contain only connections. They show that the ports fit together.
 - `info.yaml` and `test/Makefile` do not list the stubs. Add a file to these two lists when its behaviour is complete.
 
-**Authors.** The RTL author uses `spec.md`, the source documents and this file. The RTL author does not read `golden/`. The rule also applies to AI sessions ([ADR 0006](../adr/0006-pio-lanes-beside-loom-threads.md)).
+**Authors.** The RTL author uses `spec.md`, the source documents and this file. The RTL author does not read `test/golden/`. The rule also applies to AI sessions ([ADR 0006](../adr/0006-pio-lanes-beside-loom-threads.md)).
 
 **Code**
 
 1. Write new files in SystemVerilog, with one module in each file. Put each file in the folder of its block.
 2. Use one clock and a synchronous reset. Only `eth_rx_sample` uses the falling edge.
 3. Use latches only in `lane_mem` and `lane_fifo`.
-4. If a file comes from a different design, keep its name, license and credit. Mark our changes in its header.
+4. If a file comes from a different design, keep its license and credit. Mark our changes in its header. Do not copy Loom RTL.
 5. Use build parameters to remove the Event Units, the Ethernet receiver and one Lane. The [cut order](../spec.md#51-clock) needs them.
-6. `LOOM_COMPAT` makes the Compatibility Build. Keep this parameter in `loom_top`.
+6. Do not make the Compatibility Build (`LOOM_COMPAT`). ADR 0010 removed it.
 
-**Time.** Ports on the Thread side use the Loom stages F, D, X and W. An effect in stage W becomes visible after the edge that ends W. Ports on the Lane side use clock *n*, as in [spec.md section 7.2](../spec.md#72-time). "Pulse" means a level of 1 for one clock.
+**Time.** Ports on the Thread side use the pipeline stages F, D, X and W. An effect in stage W becomes visible after the edge that ends W. Ports on the Lane side use clock *n*, as in [spec.md section 7.2](../spec.md#72-time). "Pulse" means a level of 1 for one clock.
 
-**Pin vectors.** A 14-bit vector has pins 0–7 in bits 7:0 and pins 16–21 in bits 13:8. This is the order of the Loom `PIN_OUT` register.
+**Pin vectors.** A 14-bit vector has pins 0–7 in bits 7:0 and pins 16–21 in bits 13:8. This is the order of the `PIN_OUT` CSR.
 
 ## 3. File map
 
@@ -128,24 +130,24 @@ Yes in the column "Contract" means that the file has a bench.
 | `load_check` | Yes | Section 10.3 | SAFE-07, SAFE-08 |
 | `eth_rx` | Yes | Section 9 | ERX-01 to 07 |
 | `eth_rx_sample`, `eth_rx_clock`, `eth_rx_frame` | No, in `eth_rx` | Sections 9.1 to 9.3 | — |
-| `loom_core` with its Loom submodules | Yes | Sections 6, 8.3, 10.2 | EVT-02, 03, 06, 07, 09, SAFE-03, SAFE-05 |
+| `loom_core` with its submodules | Yes | Sections 6, 8.3, 10.2 | EVT-02, 03, 06, 07, 09, SAFE-03, SAFE-05 |
 | `loom_spi_host` with `loom_host_ctl` | Yes | Section 6 | `HOST-*`, `SPI-1*` |
 | `loom_imem` with `imem_mbist` | Yes | Section 6 | `L1-IMEM`, `MBIST-*` |
 
 [blocks.yaml](../../test/verif/blocks.yaml) contains the same map for scripts, with the model file and the bench folder. The testpoints that are not in this table need the full chip.
 
-## 4. Changes to Loom files
+## 4. Threads, Host Port and pins
 
-Loom `docs/INTERFACES.md` at `bd6dc4d` gives the ports of these files. This table gives only our changes.
+**On hold.** This table describes the old design. Use it only as a list of the functions that the new Threads, Host Port and pins must supply.
 
 | File | Change | New connections |
 |---|---|---|
 | `loom_top` | Connects the new blocks. Selects the Compatibility Build | All blocks in section 1 |
 | `loom_sync` | Adds a path with one flip-flop for each bypassed pin. Only Lanes use it | `sync_bypass` in, `pin_in` for the Lanes out |
 | `loom_host_ctl` | Decodes address space 6. Sends register accesses to the new blocks. Adds causes for `HOST_IRQ` | Register ports, `lane_irq`, `viol_irq`, `fault` |
-| `loom_decode` | Adds `ARM`, `DISARM`, `LPUSH` and `LPOP`. A tool generates this file, so change `isa.yaml` | — |
+| `loom_decode` | Adds `ARM`, `DISARM`, `LPUSH`, `LPOP` and `LPEEK`. It exists already. A tool generates it, so change [isa/threads.yaml](../isa/isa.md#change-an-instruction) | — |
 | `loom_core`, stage F | If `redirect` is 1, fetches from `vector`. Applies the state changes of [spec.md section 8.3](../spec.md#83-redirect) | `f_slot`, `redirect`, `vector` |
-| `loom_core`, stage X | Stalls `LPUSH` and `LPOP`. Finds a missed `WAITD`. Reads `EVT_TIME` and the receiver CSRs | `x_*` of `lane_feeder`, `evt_time`, `ctrl_rd`, `stat_rd`, `data_rd` |
+| `loom_core`, stage X | Stalls `LPUSH`, `LPOP` and `LPEEK`. Gives the FIFO status to `JP` and `WAITP` (pin numbers 22 to 27). Finds a missed `WAITD`. Reads `EVT_TIME` and the receiver CSRs | `x_*` of `lane_feeder`, `evt_time`, `ctrl_rd`, `stat_rd`, `data_rd` |
 | `loom_core`, stage W | Gives the Thread number with each pin write. Gives staged writes separately, because their Thread is not always the Thread in W | `w_*` and `st_*` of `pin_owner`, `w_missed` |
 | `loom_core`, flags | `SFLAGS` moves to `shared_flags` | `t_set`, `t_clr`, `flags_x` |
 | `loom_pins` | Gets only permitted writes. Keeps the pins of the previous clock for the Event Units. Adds the inversion and pin number 15 | `p_*`, `pin_prev`, `inv_out`, `inv_oe`, `not_empty` |
@@ -535,9 +537,9 @@ The trace ports are only for simulation. The bench compares them with the model 
 
 **Purpose:** permits only the Feeder to use the FIFOs of a Lane ([section 3.6](../spec.md#36-lane-feeder)). **State:** none.
 
-- `LPUSH` and `LPOP` decide in stage X and commit in stage W, as the Loom `PUSH` and `POP` do.
+- `LPUSH`, `LPOP` and `LPEEK` decide in stage X and commit in stage W, as `PUSH` and `POP` do. `LPEEK` does not use `w_pop`.
 - Only the Feeder adds to the TX FIFO and removes from the RX FIFO. The decision in X thus stays correct until W.
-- The specification does not give the Feeder after reset ([question 62](../open-questions.md)). It also does not give the result of an `LPOP` from a different Thread.
+- The specification does not give the Feeder after reset ([question 62](../open-questions.md)). If the Thread in X is not the Feeder, `x_tx_full`, `x_rx_empty` and `x_rx_data` are 0.
 
 <details>
 <summary>Ports of <code>lane_feeder</code> (24, with clock and reset)</summary>
@@ -546,16 +548,16 @@ The trace ports are only for simulation. The bench compares them with the model 
 |---|---|---|
 | `feeder_sel[5:0]` | in | Feeder of each Lane, 3 bits each |
 | `x_thread[1:0]` | in | Thread in stage X |
-| `x_lane` | in | Lane operand of the `LPUSH` or `LPOP` in X |
+| `x_lane` | in | Lane operand of the instruction in X |
 | `x_is_feeder` | out | The Thread in X is the Feeder of `x_lane` |
 | `x_tx_full` | out | TX FIFO of `x_lane` is full. `LPUSH` stalls |
-| `x_rx_empty` | out | RX FIFO of `x_lane` is empty. `LPOP` stalls |
-| `x_rx_data[31:0]` | out | Oldest word of `x_lane`. `LPOP` selects one half |
+| `x_rx_empty` | out | RX FIFO of `x_lane` is empty. `LPOP` and `LPEEK` stall |
+| `x_rx_data[31:0]` | out | Oldest word of `x_lane`. `LPOP` and `LPEEK` select one half |
 | `w_push` | in | `LPUSH` commits at the end of this W clock |
 | `w_pop` | in | `LPOP` commits at the end of this W clock |
 | `w_thread[1:0]` | in | Thread in stage W |
 | `w_lane` | in | Lane operand in W |
-| `w_data[15:0]` | in | `ra` of the `LPUSH` |
+| `w_data[31:0]` | in | `{ra, rb}` of the `LPUSH` |
 | `h_tx_push[1:0]` | in | Host write to a TX FIFO |
 | `h_tx_wdata[31:0]` | in | Word, valid with `h_tx_push` |
 | `h_rx_pop[1:0]` | in | Host read from an RX FIFO |
@@ -573,7 +575,7 @@ The trace ports are only for simulation. The bench compares them with the model 
 
 **Purpose:** contains the 8 Shared Flags and applies the rules of [section 3.7](../spec.md#37-shared-flags). **State:** 8 flip-flops.
 
-In Loom, stage X sees the changes of the Thread in stage W. Two Threads thus cannot take the same flag. A Lane does not have this path, so a Lane and a Thread can take one flag together ([question 60](../open-questions.md)).
+Stage X sees the changes of the Thread in stage W. Two Threads thus cannot take the same flag. A Lane does not have this path, so a Lane and a Thread can take one flag together ([question 60](../open-questions.md)).
 
 <details>
 <summary>Ports of <code>shared_flags</code> (10, with clock and reset)</summary>
@@ -614,7 +616,7 @@ In Loom, stage X sees the changes of the Thread in stage W. Two Threads thus can
 | `now[15:0]` | in | `NOW` of the Thread |
 | `w_arm` | in | `ARM` commits at the end of this W clock |
 | `w_disarm` | in | `DISARM` commits at the end of this W clock |
-| `w_mask[1:0]` | in | Matcher mask, valid with `w_arm` or `w_disarm` |
+| `w_mask[1:0]` | in | Matcher mask, valid with `w_arm` or `w_disarm`. `DISARM` with mask 0 clears `ENABLED` |
 | `t_reset` | in | Pulse: the Host resets the Thread |
 | `f_slot` | in | This clock is stage F of a valid slot of the Thread, and `MEM_PEND` is 0 |
 | `redirect` | out | The Thread must fetch from `vector`. Valid in the `f_slot` clock |
@@ -628,7 +630,7 @@ In Loom, stage X sees the changes of the Thread in stage W. Two Threads thus can
 
 ### evt_matcher
 
-**Purpose:** one fire condition ([section 8.2](../spec.md#82-conditions-to-fire)). **State:** `ARMED` and `PENDING`. If a fire and an `ARM` or `DISARM` occur together, the instruction has priority.
+**Purpose:** one fire condition ([section 8.2](../spec.md#82-conditions-to-fire)). **State:** `ARMED` and `PENDING`. `ARM` and `take` do not clear `ARMED`. If a fire and a `DISARM` occur together, `DISARM` has priority. If a fire and an `ARM` or `take` occur together, the fire has priority.
 
 <details>
 <summary>Ports of <code>evt_matcher</code> (15, with clock and reset)</summary>
@@ -807,7 +809,7 @@ Two Host words are a minimum of 128 clocks apart (16 bits at clk/8). A circuit t
 
 ### eth_rx_frame
 
-**Purpose:** makes words from bits and stores them for the Thread ([section 9.3](../spec.md#93-data-for-the-thread)). **State:** the shift register, the CRC-32, a FIFO of 4 × 16 bits and the CSR bits.
+**Purpose:** makes words from bits and stores them for the Thread ([section 9.3](../spec.md#93-data-for-the-thread)). **State:** the shift register, the CRC-32, a FIFO of 4 × 17 bits (16 data bits and the end mark) and the CSR bits.
 
 <details>
 <summary>Ports of <code>eth_rx_frame</code> (14, with clock and reset)</summary>
@@ -831,7 +833,7 @@ Two Host words are a minimum of 128 clocks apart (16 bits at clk/8). A circuit t
 
 ## 10. Local register addresses
 
-The specification names these registers but does not give their addresses ([question 58](../open-questions.md)). This is the proposal. The base address of each block in the Host Port is also open.
+The specification names these registers but does not give their addresses ([question 58](../open-questions.md)). This is the proposal. [isa/registers.yaml](../../isa/registers.yaml) contains the same registers with all fields. The base address of each block in the Host Port is also open.
 
 | Block | Local address | Contents |
 |---|---|---|
@@ -856,7 +858,7 @@ Each step gives a Contract Block that its bench can test alone.
 
 | Step | Files | Reason for this position |
 |---|---|---|
-| 1 | Threads, Host Port, Instruction Memory and Ethernet transmitter. The default source is Loom, without changes | The Compatibility Build must pass first |
+| 1 | Threads, Host Port, Instruction Memory and Ethernet transmitter. On hold until [ADR 0010](../adr/0010-own-architecture.md) has a decision | The Compatibility Build must pass first |
 | 2 | `shared_flags`, `pin_owner`, `loom_pins` | All other new blocks use the pins and flags |
 | 3 | `lane_clkdiv`, `lane_shift`, `lane_pinmap`, `lane_exec` | One complete Lane, for the trial synthesis |
 | 4 | `lane_mem`, `lane_fifo`, `lane_regs` | The Lane pair |

@@ -30,8 +30,8 @@ If two sources disagree, use the source with the lower rank number.
 |---|---|---|
 | 1 | Published protocol specifications | The behaviour at the pins |
 | 2 | RP2040 datasheet, and a real RP2040 or RP2350 for its unclear points | The behaviour of a PIO Lane |
-| 3 | [spec.md](../spec.md) and the Loom `SEMANTICS.md` | All other behaviour |
-| 4 | Behavioural Models: our chip model and `loomsim` | Nothing. We only compare them |
+| 3 | [spec.md](../../spec.md). For the Threads, also the published ISA, if [ADR 0010](../../adr/0010-own-architecture.md) selects one | All other behaviour |
+| 4 | Behavioural Models | Nothing. We only compare them |
 | 5 | RTL | Nothing |
 
 If a model and the RTL agree but disagree with a source of rank 1 or 2, the model and the RTL are incorrect.
@@ -48,11 +48,11 @@ The authors of a design must not write its reference. A second source must check
 | **G3** | A second observer for each Judge result | The G1 monitor and a sigrok decoder. If the results differ, a person examines them |
 | **G4** | Recordings of real hardware | One recording of a real RP2040 ([section 6.2](#62-recorded-rp2040-run)) |
 | **G5** | Instruction references for PIO Lanes | RP2040 datasheet chapter 3, and pioemu |
-| **G6** | References for the application | itch-book for the order book, the Essenceia libraries for ITCH and OUCH ([Workload D](../verification/market-engine.md#5-workload-d-tick-to-trade-and-relay)) |
+| **G6** | References for the application | itch-book for the order book, the Essenceia libraries for ITCH and OUCH ([Workload D](../../emulator/market-engine.md#5-workload-d-tick-to-trade-and-relay)) |
 
 Write the Judges and the Adapter contract from G0 before the first Adapter. The tests then do not depend on one design.
 
-Use pioemu and recordings of PIO hardware only as a reference for RP2040 instructions. They do not show that a protocol is correct. The official I²C program, for example, has an [error in its START time](../spec.md#131-pio-lane).
+Use pioemu and recordings of PIO hardware only as a reference for RP2040 instructions. They do not show that a protocol is correct. The official I²C program, for example, has an [error in its START time](../../spec.md#131-pio-lane).
 
 ### 2.1 References for each protocol
 
@@ -87,7 +87,7 @@ The model is one chip that consists of small blocks. Each block is a Python modu
  │ Chip: connects the blocks, resolves simultaneous writes  │
  ├──────────┬───────────┬───────────┬───────────┬───────────┤
  │ Host     │ Threads   │ Event     │ PIO Lane  │ Ethernet  │
- │ registers│ (loomsim) │ Units     │ pair      │ RX and TX │
+ │ registers│ (on hold) │ Units     │ pair      │ RX and TX │
  ├──────────┴───────────┴───────────┴───────────┴───────────┤
  │ Shared: Pins · Shared Flags · Lane FIFOs                 │
  ├──────────────────────────────────────────────────────────┤
@@ -95,7 +95,7 @@ The model is one chip that consists of small blocks. Each block is a Python modu
  └──────────────────────────────────────────────────────────┘
 ```
 
-The folder is `golden/`. [golden-model-organization.md](golden-model-organization.md#1-files) lists each file.
+The folder is `test/golden/`. [golden-model-organization.md](golden-model-organization.md#1-files) lists each file.
 
 ### 3.2 Clock rule
 
@@ -111,11 +111,11 @@ Hardware blocks operate at the same time, but Python runs one line after the oth
 
 | Item | Rule | Source |
 |---|---|---|
-| Pin | Pin Owner removes requests from other writers first. With owner code 6, Lane 1 wins. With owner code 7, the Loom rule applies | [spec.md section 3.5](../spec.md#35-pin-owner) |
-| Shared Flag | Between Threads and Lanes, set wins over clear. The Host changes only the flags that no Thread and no Lane changes in that clock | Proposal, [open question 56](../open-questions.md) |
-| Lane FIFO | A push and a pop in one clock both occur. The new word is available in the next clock | [spec.md section 7.7](../spec.md#77-pins-flags-and-fifos) |
+| Pin | Pin Owner removes requests from other writers first. With owner code 6, Lane 1 wins. With owner code 7, the rule waits for the new Threads | [spec.md section 3.5](../../spec.md#35-pin-owner) |
+| Shared Flag | Between Threads and Lanes, set wins over clear. The Host changes only the flags that no Thread and no Lane changes in that clock | Proposal, [open question 56](../../open-questions.md) |
+| Lane FIFO | A push and a pop in one clock both occur. The new word is available in the next clock | [spec.md section 7.7](../../spec.md#77-pins-flags-and-fifos) |
 
-The work on this table showed the missing flag rule. In Loom, only one Thread acts in each clock, so two Programs never change one flag together. A Lane and a Thread can.
+The work on this table showed the missing flag rule. Two Lanes, or a Lane and a Thread, can change one flag in the same clock.
 
 ### 3.4 Speed
 
@@ -123,13 +123,12 @@ The work on this table showed the missing flag rule. In Loom, only one Thread ac
 
 ### 3.5 Trace
 
-Each clock gives one record: the pins, the directions, and the state of each block. The RTL test writes the same record. The comparison stops at the first difference and shows the clock, the block and the signal. The [first-difference report](../verification/tooling.md#visual-tools) shows it as a page.
+Each clock gives one record: the pins, the directions, and the state of each block. The RTL test writes the same record. The comparison stops at the first difference and shows the clock, the block and the signal. The [first-difference report](../tooling.md#visual-tools) shows it as a page.
 
 ### 3.6 Rejected options
 
 - **Separate models for Lanes and Threads.** No model then shows a Thread that supplies a Lane, a Shared Flag or Pin Owner. These are our own new functions.
-- **All new functions in `loomsim`.** The class already has 1,798 lines. Errors from Loom and from us are then difficult to separate.
-- **A second Thread model from zero.** It needs approximately 1,500 lines, and it cannot find errors in the Loom specification.
+- **All new functions in `loomsim`.** ADR 0010 stopped the use of Loom for the chip.
 
 ## 4. Expected results
 
@@ -139,11 +138,11 @@ A model and its expected results must not come from the same author. If they do,
 |---|---|
 | Claude, in the verification sessions | Writes the models. Prepares the result tables without results |
 | James | Calculates or approves each expected result with the source document open |
-| RTL authors, and their AI sessions | Do not read `golden/` |
+| RTL authors, and their AI sessions | Do not read `test/golden/` |
 
-**Event Unit.** The Hardcaml version ([ADR 0004](../adr/0004-hardcaml-dual-implementation-of-event-unit.md)) is also RTL. Its author does not read the Event Unit model.
+**Event Unit.** The Hardcaml version ([ADR 0004](../../adr/0004-hardcaml-dual-implementation-of-event-unit.md)) is also RTL. Its author does not read the Event Unit model.
 
-**Result tables** are CSV files in `golden/results/`. One row is one small test:
+**Result tables** are CSV files in `test/golden/results/`. One row is one small test:
 
 | Column | Example |
 |---|---|
@@ -171,28 +170,38 @@ We build one block at a time. **A block is complete only when a source that is n
 | 3 | One PIO Lane | Step 2, pioemu |
 | 4 | PIO Lane pair | Step 2 |
 | 5 | Official PIO programs | Recorded RP2040 run, Judges |
-| 6 | Audit of `loomsim` | Manual results, Shared Bug test |
+| 6 | **On hold:** audit of the Thread model | Depends on [ADR 0010](../../adr/0010-own-architecture.md) |
 | 7 | Pins and Event Unit | Manual timing diagrams, UM10204 |
 | 8 | Ethernet receiver and transmitter | IEEE 802.3, TSE `eth10` Judge |
-| 9 | Thread block from `loomsim` | Identical traces, Loom tests |
+| 9 | **On hold:** Thread block | Depends on ADR 0010 |
 | 10 | Chip model | Judges with full Programs |
 | 11 | Negative DUTs, Shared Bugs S8 to S10 | Known bugs N1 to N10 |
 | 12 | References for the other protocols | Published specifications |
 | 13 | Comparison with a real Pico | RP2040 hardware |
 
-Steps 6, 7, 8 and 11 do not need each other.
+**Work that does not wait for the ISA freeze**
 
-**Known on Dec 8:** the recording of step 5 is measured, and the 10 bugs of step 11 are confirmed. The Loom software tests pass: 3,528 passed and 1 skipped.
+| Step | Can start |
+|---|---|
+| 1, 2, 3 | Now. Step 2 can run together with steps 1 and 3 |
+| 4 | Now for two Lanes and the Host. The Thread side of the flags and the Feeder waits for the freeze |
+| 5 | After the Lane part of step 4, and after the Judges operate |
+| 7 | Pins: after questions 59 and 61. Event Unit: after the freeze |
+| 8 | The line, the clock recovery and the transmitter: now. The Thread registers: after the freeze |
+| 11, 12 | Step 11 after step 4. Step 12 now |
+| 6, 9, 10 | After the freeze |
+
+**Known on Dec 8:** the recording of step 5 is measured, and the 10 bugs of step 11 are confirmed.
 
 ## 6. PIO Lane block
 
-The sources are the datasheet and [spec.md section 7](../spec.md#7-pio-lane).
+The sources are the datasheet and [spec.md section 7](../../spec.md#7-pio-lane).
 
 ### 6.1 References
 
 | Reference | Use | Limits |
 |---|---|---|
-| RP2040 datasheet, chapter 3 | All expected results | [5 unclear points](../spec.md#712-unclear-points-in-the-datasheet) |
+| RP2040 datasheet, chapter 3 | All expected results | [5 unclear points](../../spec.md#712-unclear-points-in-the-datasheet) |
 | pioemu `df98f77f0a` | Comparison of random programs | One State Machine. No IRQ and no `OUT EXEC`. Some `MOV` types are missing. `PUSH IFFULL` and `PULL IFEMPTY` ignore the thresholds. `IN` always starts at GPIO 0 |
 | Recorded RP2040 run | Cycle counts of one official program | Section 6.2 |
 | rp2040js `a4068f7b65` | Comparison of results only | It does not use the clock divider, and delays do not stop the Lane |
@@ -211,7 +220,7 @@ We have no Pico. MarcosAsh recorded the official `pio_i2c` program on a real RP2
 
 The Lane model must give the same cycle counts. This program uses `OUT EXEC`, side-set on the pin directions, `WAIT PIN`, autopull and delays. pioemu cannot run it.
 
-**Limits.** The recording has one State Machine and one divider value. One PIO cycle has approximately 39 system clocks, so the recording does not show single system clocks. It does not answer the five unclear points. [evidence](../evidence/README.md) contains the script.
+**Limits.** The recording has one State Machine and one divider value. One PIO cycle has approximately 39 system clocks, so the recording does not show single system clocks. It does not answer the five unclear points. [evidence](../../evidence/README.md) contains the script.
 
 ### 6.3 Steps
 
@@ -224,6 +233,8 @@ The Lane model must give the same cycle counts. This program uses `OUT EXEC`, si
 **Permitted statement** after step 4: "checked against the RP2040 datasheet, pioemu and one recorded RP2040 run". Do not write "verified against RP2040 hardware" before step 5.
 
 ## 7. Thread block
+
+> **On hold.** This section and steps 6 and 9 of the build order describe the old Thread model. [ADR 0010](../../adr/0010-own-architecture.md) stopped the use of Loom for the chip. Do not implement or extend this part.
 
 No external reference exists for the Loom instructions, because the Loom author defined them. We use `loomsim` as the Thread block, but only after an audit.
 
@@ -247,7 +258,7 @@ Do the three steps in this order. Do not change the structure of the code before
 
 Run the Loom test suite in our environment without changes. Record the number of passed tests and the run times.
 
-**Result on Dec 8:** the software tests of `tools/tests` gave 3,528 passed and 1 skipped in 24 minutes. The RTL tests are not done. We do not run the formal proofs on the Loom RTL.
+**Result on Dec 8:** the software tests of `tools/tests` gave 3,528 passed and 1 skipped in 24 minutes. On the RTL, 219 tests passed and none failed ([list](../../evidence/README.md#loom-rtl-tests)). We do not run the formal proofs on the Loom RTL.
 
 #### Step 2. Source of each rule
 
@@ -315,7 +326,7 @@ Divide the class into these modules: pipeline, timer, waits, bit engine, FIFOs, 
 - Move code without a change in behaviour. Put each change in behaviour in a separate commit.
 - Compare the pin and state traces before and after each move. The traces must be identical.
 - Keep an unchanged copy of `loomsim` for the Compatibility Build.
-- Add the redirect, `LPUSH`, `LPOP` and the Fault after the division.
+- Add the redirect, `LPUSH`, `LPOP`, `LPEEK`, the FIFO status pins and the Fault after the division.
 
 Do not change the structure of the Loom RTL for style. `loom_core.v` has 1,612 lines, which is usual for a core. Change it only for timing, our new functions or a bug.
 
@@ -325,12 +336,12 @@ Only our specification defines most of these blocks. Their checks are thus weake
 
 | Block | Source | Independent check | Not confirmed by an external source |
 |---|---|---|---|
-| Pins | [spec.md section 3.5](../spec.md#35-pin-owner) | UM10204: an open-drain line is never driven high | Owner codes, owner lock, violation flags |
-| Event Unit | [Section 8](../spec.md#8-event-unit) | UM10204: START and STOP at each bit position | Redirect time, timestamp value |
-| Ethernet receiver | [Section 9](../spec.md#9-ethernet-receiver) | IEEE 802.3 frames from a separate transmitter, CRC-32 | CSR fields |
-| Fault | [Section 10.2](../spec.md#102-missed-deadline) | Manual timing diagrams | All |
-| Load Check | [Section 10.3](../spec.md#103-load-check) | Python `zlib.crc32` | Error bits |
-| Host registers of the Lanes | [Section 7.10](../spec.md#710-host-registers) | Register table of the RP2040 datasheet | Our own registers from 0x180 |
+| Pins | [spec.md section 3.5](../../spec.md#35-pin-owner) | UM10204: an open-drain line is never driven high | Owner codes, owner lock, violation flags |
+| Event Unit | [Section 8](../../spec.md#8-event-unit) | UM10204: START and STOP at each bit position | Redirect time, timestamp value |
+| Ethernet receiver | [Section 9](../../spec.md#9-ethernet-receiver) | IEEE 802.3 frames from a separate transmitter, CRC-32 | CSR fields |
+| Fault | [Section 10.2](../../spec.md#102-missed-deadline) | Manual timing diagrams | All |
+| Load Check | [Section 10.3](../../spec.md#103-load-check) | Python `zlib.crc32` | Error bits |
+| Host registers of the Lanes | [Section 7.10](../../spec.md#710-host-registers) | Register table of the RP2040 datasheet | Our own registers from 0x180 |
 
 For a block without an external source, use two methods: manual timing diagrams for the model, and formal proofs for the RTL. The proofs come directly from the specification and do not use the model.
 
@@ -340,7 +351,7 @@ For a block without an external source, use two methods: manual timing diagrams 
 
 A test suite that always passes shows nothing. We thus run the PIO Lane tests also on two designs with known bugs. **The tests must fail on them.** A bug that our tests do not find shows a missing test.
 
-We found these bugs on Dec 8 with directed tests. [evidence](../evidence/README.md) contains the tests and the commands.
+We found these bugs on Dec 8 with directed tests. [evidence](../../evidence/README.md) contains the tests and the commands.
 
 | # | Design | Bug | Datasheet | Testpoint that must fail |
 |---|---|---|---|---|
@@ -368,9 +379,9 @@ The write-up contains one comparison: the number of clocks from a pin change to 
 | TI PRU | `TexasInstruments/pru-simulator` at `e9dc9b8a67`. A loop polls the input register and sets an output |
 | Thread with an edge wait, Thread with an Event Unit, PIO Lane | Our RTL |
 
-[Workload E](../verification/levels.md#workload-e-reaction) is the full experiment. It runs each method alone and with other work.
+[Workload E](../levels.md#workload-e-reaction) is the full experiment. It runs each method alone and with other work.
 
-**First result, Dec 8.** We ran three small PRU programs at 36 input phases ([evidence](../evidence/README.md#ti-pru-reaction)):
+**First result, Dec 8.** We ran three small PRU programs at 36 input phases ([evidence](../../evidence/README.md#ti-pru-reaction)):
 
 | PRU program | Clocks |
 |---|---|

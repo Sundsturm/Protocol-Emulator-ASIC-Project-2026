@@ -43,7 +43,7 @@ Use this order when you select a tool:
 | pio_check | `7089bdd` | `MarcosAsh/protocol-emulator`, `pio/` (Apache-2.0) | Static timing of PIO Programs. It needs OCaml 5.2 (OxCaml) |
 | pico-examples | `0d62f75baf` | `raspberrypi/pico-examples` (BSD-3) | Official PIO programs |
 | rp2040js | `a4068f7b65` | `wokwi/rp2040js` (MIT) | Check of PIO results. It is not cycle-accurate |
-| pru-simulator | `e9dc9b8a67` | `TexasInstruments/pru-simulator` (BSD-3) | [PRU benchmark](../golden-model/golden-model.md#10-ti-pru-benchmark) |
+| pru-simulator | `e9dc9b8a67` | `TexasInstruments/pru-simulator` (BSD-3) | [PRU benchmark](golden-model/golden-model.md#10-ti-pru-benchmark) |
 
 For coverage, run Verilator with `--coverage`. Then run `verilator_coverage --write-info --filter-type {line,branch,toggle,expr,covergroup}`.
 
@@ -102,10 +102,10 @@ The block map and the report show names of model files, but never model code.
 
 [organization.md](organization.md#2-folders-and-files) gives the folders of `test/verif/`. The other folders are:
 
-- `src/rtl/` contains our fork and the stubs of the new blocks, with one folder for each block. The Adapter selects the fork or the Stand-in DUT.
+- `src/rtl/` contains our RTL and the stubs of the new blocks, with one folder for each block. The Adapter selects the fork or the Stand-in DUT.
 - `test/` contains the tests that Tiny Tapeout runs at gate level. `test/verif/` contains our benches.
-- `golden/` contains the Behavioural Models. `emulator/` contains the Emulator.
-- `firmware/` contains our Programs.
+- `test/golden/` contains the Behavioural Models. `emulator/` contains the Emulator.
+- `isa/` contains the instruction and register tables. `isa/tools/` contains the generator and the assembler. `isa/programs/` contains our Programs ([isa.md](../isa/isa.md)).
 - `third_party/` contains read-only copies: `loom` at `bd6dc4d` and `pru-simulator` at `e9dc9b8`. They are planned.
 
 The commands are planned. The first benches add them.
@@ -127,38 +127,7 @@ The commands are planned. The first benches add them.
 
 ## Reused code
 
-| Part | Source | License | Use |
-|---|---|---|---|
-| RTL, assembler, Host tools, co-simulation, formal proofs | Loom | Apache-2.0 | Baseline and Stand-in DUT |
-| Behavioural Model for Threads | Loom `tools/loomsim` | Apache-2.0 | Level 1, after the [audit](../golden-model/golden-model.md#72-audit-of-loomsim) |
-| First testpoints | Loom `docs/VERIFICATION.md` | Apache-2.0 | `test/verif/testplan/` |
-| Programs for stretch protocols | Loom `firmware/` | Apache-2.0 | Level 2 |
-| Test helpers, co-simulation and directed tests | Loom `test/` | Apache-2.0 | [Refactored](organization.md#7-refactor-of-the-loom-tests) into our benches. The frozen copy stays |
-| Random Thread Programs | Loom `tools/loomgen` | Apache-2.0 | Sequences for `loom_core` and the full chip |
-| Judges | TSE | Apache-2.0 | Layer G2, after a check with the protocol specifications |
-| March C− memory test | TSE `src/tse_selftest.sv` | Apache-2.0 | Instruction Memory |
-| Gate-level jobs with SDF | MarcosAsh `gl_sdf` | Apache-2.0 | Corner simulation |
-| SpaceWire link partner | `Talha-Dmr/spacewire-light-verification` at `eb00dd6` | MIT | Layer G1. It has parity, credit and fault checks |
-| Recorded RP2040 run | MarcosAsh `test/board/start_hold_pio` at `7089bdd` | Apache-2.0 | Layer G4, check of the PIO Lane model |
-| Receiver proof | MarcosAsh `formal/frame_roundtrip.sv` | Apache-2.0 | Example for `ERX-07` |
-| Negative DUTs | fpga_pio, mini_kraken | BSD-2, Apache-2.0 | [Test of our Lane tests](../golden-model/golden-model.md#9-negative-duts) |
-| Mutation configuration | Loom, MarcosAsh | Apache-2.0 | Examples for mcy |
-| Formal style | Loom, TSE, riscv-formal | Apache-2.0, ISC | Examples for our contracts |
-| Dashboard flow | `chipsalliance/i3c-core` | Apache-2.0 | Makefile, scripts and CI |
-| Gate-level test in CI | tt-gds-action `gl_test` | Apache-2.0 | Each push |
-| Silicon tests | tt-micropython-firmware | Apache-2.0 | cocotb tests on the chip |
-| ITCH decoder and XML layout | Essenceia/TotalView_ITCH_5.0_C_lib | CC BY-NC 4.0 | Workload D |
-| OUCH library | Essenceia/OUCH_5.0_C_lib | CC BY-NC 4.0 (`nasdaq_ouch.xml` is MIT) | Workload D |
-| ITCH file replay | Essenceia/NASDAQ_server_C_lib | CC BY-NC 4.0 | Demo only |
-| Trading replay page | FINOS Perspective 5.11 | Apache-2.0 | Static display |
-| PRU core, device contract, server pattern | TexasInstruments/pru-simulator at `e9dc9b8` | BSD-3 | [Emulator](../emulator/emulator.md#7-what-we-take-from-the-ti-simulator), Workload E |
-| Matching engine | `order-matching` (khrapovs/OrderBookMatchingEngine) | MIT | Exchange, after a trial |
-| Python in the browser | Pyodide | MPL-2.0 | Emulator (stretch) |
-| Timing diagram | Surfer web build | EUPL-1.2 | Alternative to our own timing panel |
-| Observer, server and browser patterns | rp2040pio-docs, soundpaint/rp2040pio, MarcosAsh `playground/` | Pattern only | No copied code |
-| Latency method | Essenceia/low-latency-ethernet, adilsondias-engineer/fpga-trading-systems | MIT, Apache-2.0 | References for the write-up |
-
-**Essenceia libraries.** Our project is non-commercial, so we can use them. Keep them in a separate folder with their license and the name of the author. They are test tools and are not in the chip.
+[sources.md](../sources.md#5-verification) lists all reused code, with the source, the license and the decision.
 
 ## Our own code
 
@@ -171,7 +140,7 @@ The unit is lines of Python, unless the table gives a different unit.
 | Pins, Event Unit, Host registers, safety functions and chip layer | 700 | Only our specification defines them |
 | Ethernet receiver model and transmitter | 350 | No known tool at the bit level |
 | Expected results and Shared Bug changes | 400 (and 250 CSV rows) | They must not come from a model |
-| Adapters for Loom and our fork | 180 | The Host interface is specific |
+| Adapters for Loom and our chip | 180 | The Host interface is specific |
 | Shared library: base classes, agents, scoreboards | 900 | It connects the bus models, Adapters, Judges and models |
 | 12 block benches | 1,800 (and 400 SystemVerilog) | Loom has no block benches |
 | Level 2 and Level 3 environments | 600 | Specific to our protocols and Workloads |

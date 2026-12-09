@@ -1,0 +1,12 @@
+; SPDX-License-Identifier: Apache-2.0
+; eth_rx: Receiver
+; Target:      10 Mbit/s, one word in 24 slots
+; Start point: spec section 9.3
+; Status:      stub. The manifest isa/programs/programs.yaml has the same status.
+;
+; Pins:     write them with .pins, so that the pin map can move them.
+; Host:     write which words the Host sends and receives.
+; Deadline: run SETD before the first WAITD and after each wait without a limit.
+
+        .thread 0
+start:  HALT                            ; stub

@@ -1,0 +1,32 @@
+; SPDX-License-Identifier: Apache-2.0
+; i2c_target: Target
+; Target:      100 and 400 kHz, with the Event Unit
+; Start point: spec section 8.7, Loom i2c_slave_eeprom
+; Status:      stub. The manifest isa/programs/programs.yaml has the same status.
+;
+; This stub shows the structure of a Program that uses the Event Unit. The Host sets the two
+; Matchers before it starts the Thread. The image gives the addresses of the labels:
+;     Matcher 0 (START): SCL high, SDA falls, vector = on_start
+;     Matcher 1 (STOP):  SCL high, SDA rises, vector = on_stop
+; A redirect clears ENABLED. Each handler must thus run ARM before the next event.
+; ARM keeps an event that is already pending. DISARM removes it.
+; A handler that starts the protocol again must cancel a staged pin write first (spec 8.6, case E5).
+; The old deadline is not valid in a handler (spec 8.6, case E13). Run SETD before the first WAITD
+; of each handler. The deadline check of the assembler does not find this error.
+
+        .thread 0
+        .pins   SCL = BIDIR0, SDA = BIDIR1
+
+start:  ARM     BOTH                    ; monitor START and STOP
+idle:   WAITP   SCL, 0                  ; a Matcher can stop this wait at any time
+        JMP     idle
+
+on_start:
+        ARM     BOTH                    ; a repeated START or a STOP can come in each bit
+        ; stub: receive the address, compare it, send ACK
+        JMP     idle
+
+on_stop:
+        ARM     M0                      ; Matcher 1 stays armed
+        ; stub: complete the transfer
+        JMP     idle

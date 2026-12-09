@@ -1,5 +1,5 @@
 ---
-status: accepted Dec 7, 2026. Amended Dec 8 for latches. The trial synthesis must confirm area and timing
+status: accepted Dec 7, 2026. The Lanes stay. ADR 0010 replaces the Loom Threads. Amended Dec 8 for latches. The trial synthesis must confirm area and timing
 ---
 
 # Two RP2040-compatible PIO Lanes adjacent to the Loom Threads

@@ -1,9 +1,10 @@
+# ON HOLD: all rtl entries with the status "loom" or "generated", and the bench "compat" (docs/adr/0010-own-architecture.md).
 # Map from each bench to its specification, RTL, model and testpoints.
 # The block map page and the testplan check use this file.
 #
 # testpoints: this bench decides the result. Each testpoint of spec.md section 13 is in one list only.
 # also:       this bench tests a part of the testpoint.
-# status:     rtl    planned | loom (file comes from Loom) | stub | ready
+# status:     rtl    planned | loom (file comes from Loom) | generated | stub | ready
 #             model  planned | ready | confirmed (an external source agrees)
 #             bench  planned | ready | passed
 
@@ -20,7 +21,7 @@ benches:
       - {file: src/rtl/lanes/lane_exec.sv, status: stub}
       - {file: src/rtl/lanes/lane_shift.sv, status: stub}
       - {file: src/rtl/lanes/lane_pinmap.sv, status: stub}
-    model: [golden/blocks/lane_isa.py, golden/blocks/lane_sm.py]
+    model: [test/golden/blocks/lane_isa.py, test/golden/blocks/lane_sm.py]
     testpoints: [LANE-01, LANE-02, LANE-03, LANE-04, LANE-05, LANE-08, LANE-09, LANE-11, LANE-13, LANE-15, LANE-20]
     also: [LANE-07, LANE-14]
     status: {model: planned, bench: planned}
@@ -34,7 +35,7 @@ benches:
       - {file: src/rtl/lanes/lane_regs.sv, status: stub}
       - {file: src/rtl/lanes/lane_mem.sv, status: stub}
       - {file: src/rtl/lanes/lane_fifo.sv, status: stub}
-    model: [golden/blocks/lane_pair.py, golden/blocks/lane_regs.py]
+    model: [test/golden/blocks/lane_pair.py, test/golden/blocks/lane_regs.py]
     testpoints: [LANE-06, LANE-07, LANE-21]
     also: [LANE-14, LANE-16]
     status: {model: planned, bench: planned}
@@ -45,7 +46,7 @@ benches:
     bench: test/verif/level1/block/lane_feeder
     rtl:
       - {file: src/rtl/lanes/lane_feeder.sv, status: stub}
-    model: [golden/blocks/feeder.py]
+    model: [test/golden/blocks/feeder.py]
     testpoints: [LANE-17]
     status: {model: planned, bench: planned}
 
@@ -55,7 +56,7 @@ benches:
     bench: test/verif/level1/block/shared_flags
     rtl:
       - {file: src/rtl/pins/shared_flags.sv, status: stub}
-    model: [golden/blocks/flags.py]
+    model: [test/golden/blocks/flags.py]
     testpoints: [LANE-14]
     status: {model: planned, bench: planned}
 
@@ -66,7 +67,7 @@ benches:
     rtl:
       - {file: src/rtl/events/evt_unit.sv, status: stub}
       - {file: src/rtl/events/evt_matcher.sv, status: stub}
-    model: [golden/blocks/event_unit.py]
+    model: [test/golden/blocks/event_unit.py]
     testpoints: [EVT-01, EVT-04, EVT-05, EVT-11]
     also: [EVT-07]
     status: {model: planned, bench: planned}
@@ -79,7 +80,7 @@ benches:
       - {file: src/rtl/pins/pin_owner.sv, status: stub}
       - {file: src/rtl/pins/loom_pins.v, status: loom}
       - {file: src/rtl/pins/loom_sync.v, status: loom}
-    model: [golden/blocks/pins.py]
+    model: [test/golden/blocks/pins.py]
     testpoints: [LANE-12, SAFE-01, SAFE-02]
     also: [LANE-11]
     status: {model: planned, bench: planned}
@@ -93,7 +94,7 @@ benches:
       - {file: src/rtl/ethernet/eth_rx_sample.sv, status: stub}
       - {file: src/rtl/ethernet/eth_rx_clock.sv, status: stub}
       - {file: src/rtl/ethernet/eth_rx_frame.sv, status: stub}
-    model: [golden/blocks/eth_rx.py]
+    model: [test/golden/blocks/eth_rx.py]
     testpoints: [ERX-01, ERX-02, ERX-03, ERX-04, ERX-05, ERX-06, ERX-07]
     status: {model: planned, bench: planned}
 
@@ -103,14 +104,14 @@ benches:
     bench: test/verif/level1/block/loom_core
     rtl:
       - {file: src/rtl/threads/loom_core.v, status: loom}
-      - {file: src/rtl/threads/loom_decode.v, status: loom}
+      - {file: src/rtl/threads/loom_decode.v, status: generated}
       - {file: src/rtl/threads/loom_regfile.v, status: loom}
       - {file: src/rtl/threads/loom_alu.v, status: loom}
       - {file: src/rtl/threads/loom_timer.v, status: loom}
       - {file: src/rtl/threads/loom_be.v, status: loom}
       - {file: src/rtl/threads/loom_fifo.v, status: loom}
       - {file: src/rtl/ethernet/loom_etx.v, status: loom}
-    model: [golden/threads/]
+    model: [test/golden/threads/]
     testpoints: [EVT-02, EVT-03, EVT-06, EVT-07, EVT-09, SAFE-03, SAFE-05]
     status: {model: planned, bench: planned}
 
@@ -120,7 +121,7 @@ benches:
     bench: test/verif/level1/block/thread_fault
     rtl:
       - {file: src/rtl/safety/thread_fault.sv, status: stub}
-    model: [golden/blocks/fault.py]
+    model: [test/golden/blocks/fault.py]
     testpoints: [SAFE-04]
     also: [SAFE-05]
     status: {model: planned, bench: planned}
@@ -131,7 +132,7 @@ benches:
     bench: test/verif/level1/block/load_check
     rtl:
       - {file: src/rtl/safety/load_check.sv, status: stub}
-    model: [golden/blocks/load_check.py]
+    model: [test/golden/blocks/load_check.py]
     testpoints: [SAFE-07, SAFE-08]
     status: {model: planned, bench: planned}
 
@@ -142,7 +143,7 @@ benches:
     rtl:
       - {file: src/rtl/host/loom_spi_host.v, status: loom}
       - {file: src/rtl/host/loom_host_ctl.v, status: loom}
-    model: [golden/blocks/host_regs.py]
+    model: [test/golden/blocks/host_regs.py]
     testpoints: []
     status: {model: planned, bench: planned}
 
@@ -154,7 +155,7 @@ benches:
       - {file: src/rtl/threads/loom_imem.v, status: loom}
       - {file: src/rtl/threads/loom_imem_macro.v, status: loom}
       - {file: src/rtl/threads/imem_mbist.sv, status: planned}
-    model: [golden/threads/memory.py]
+    model: [test/golden/threads/memory.py]
     testpoints: []
     status: {model: planned, bench: planned}
 
@@ -164,7 +165,7 @@ benches:
     bench: test/verif/level1/cosim
     rtl:
       - {file: src/rtl/top/loom_top.v, status: loom}
-    model: [golden/chip/chip.py]
+    model: [test/golden/chip/chip.py]
     testpoints: [LANE-10, LANE-16]
     also: [LANE-17]
     status: {model: planned, bench: planned}

@@ -1,0 +1,39 @@
+; SPDX-License-Identifier: Apache-2.0
+; spi_controller: Controller
+; Target:      4 clocks per bit
+; Start point: spec section 7.8
+; Status:      draft. The manifest isa/programs/programs.yaml has the same status.
+;
+; Pins:     OUT_BASE = MOSI, IN_BASE = MISO, SIDESET_BASE = SCK. The Host or a Thread drives CS.
+; Feeder:   a Thread with LPUSH and LPOP for full speed, or the Host.
+; Modes:    this is mode 0. For mode 2, the Host inverts SCK (INV_OUT). CPHA = 1 is not written.
+; Not assembled with pioasm.
+;
+; For real devices, use spi_mode0 with the synchronizer ON ("previous bit" in the
+; specification). Each `in` then reads the previous bit, so the Feeder discards the first one.
+
+; Official RP2040 program. With the synchronizer bypass, the device has 1 clock.
+.program spi_mode0
+.side_set 1
+.wrap_target
+    out pins, 1   side 0 [1]            ; SCK low, new MOSI bit
+    in  pins, 1   side 1 [1]            ; SCK high, sample MISO
+.wrap
+
+; Relaxed: the device has 2 clocks. It needs the bypass.
+.program spi_mode0_relaxed
+.side_set 1
+.wrap_target
+    out pins, 1   side 0 [1]
+    nop           side 1
+    in  pins, 1   side 1
+.wrap
+
+; Late: the device has 2 clocks, without the bypass. Each `in` reads the previous bit.
+.program spi_mode0_late
+.side_set 1
+.wrap_target
+    out pins, 1   side 0
+    in  pins, 1   side 0
+    nop           side 1 [1]
+.wrap

@@ -138,7 +138,7 @@ footer{padding-top:32px;padding-bottom:40px;color:var(--soft);font-size:.9rem}
     <tbody id="cmp"></tbody></table></div>
   <p style="margin-top:12px">The sources are in <a href="spec.md#12-comparison">spec.md, section 12</a>. The values for our chip are targets.</p>
 </main>
-<footer>Design of Dec 8, 2026. Contest: Jane Street and Tiny Tapeout Protocol Emulator. The Baseline is Loom (thomasgilbert481/tt_um_loom, Apache-2.0). The Ethernet receiver has the structure of MarcosAsh/protocol-emulator (Apache-2.0).</footer>
+<footer>Design of Dec 8, 2026. Contest: Jane Street and Tiny Tapeout Protocol Emulator. The Threads are on hold: ADR 0010 stopped the use of Loom for the chip. The blocks with the label "From Loom" show the old design (thomasgilbert481/tt_um_loom, Apache-2.0). The Ethernet receiver has the structure of MarcosAsh/protocol-emulator (Apache-2.0).</footer>
 
 <script>
 "use strict";
@@ -150,15 +150,15 @@ const B = {
  imem:{n:"Instruction Memory",s:"512×16",o:"loom",d:"One SRAM that contains the Programs and data of all four Threads.",
   v:[["Load","Only when all Threads are stopped"],["Our change","March C− memory test and the Load Check"]],a:"6-blocks-from-loom",sec:"6"},
  tfifo:{n:"Thread FIFOs",s:"4×16",o:"loom",d:"Each Thread has one FIFO in each direction to exchange data with the Host.",
-  v:[["Full or empty","The Thread stalls"]],a:"6-blocks-from-loom",sec:"6"},
+  v:[["Full or empty","The Thread stalls"],["Status","A Thread can test its FIFOs without a stall"]],a:"6-blocks-from-loom",sec:"6"},
  lmem:{n:"Lane Memory",s:"32×16 latches",o:"new",d:"The small shared memory that contains the Programs of the two Lanes.",
   v:[["Load","Also while other Programs run"],["Programs","RP2040 PIO, assembled with pioasm"]],a:"7-pio-lane",sec:"7"},
  threads:{n:"Threads",s:"1 instruction in 4 clocks",cells:["T0","T1","T2","T3"],o:"loom",d:"Four execution contexts on one pipeline. They build frames, calculate CRCs and decide replies.",
   v:[["Data width","16 bits"],["Timing","Deadlines in the instructions"],["Missed deadline","The Thread stops and releases its pins"],["Bit engine","CRC, NRZI, Manchester, USB and CAN stuffing"]],a:"6-blocks-from-loom",sec:"6"},
  events:{n:"Event Units",s:"2 Matchers each",o:"new",d:"One unit for each Thread. It monitors the pins in each clock. When a pattern occurs, the Thread goes to a handler.",
-  v:[["Reaction","6–9 clocks, maximum 13"],["Edge Timestamp","Records the time of the edge, for automatic baud rate and pulse width"],["Examples","I²C START and STOP, UART break"],["Cut order","Third"]],a:"8-event-unit",sec:"8"},
+  v:[["Reaction","6–9 clocks, maximum 13"],["Edge Timestamp","Records the time of the edge, for automatic baud rate and pulse width"],["Example","I²C START and STOP, also in a byte"],["Pending events","ARM keeps them. DISARM deletes them"],["Cut order","Third"]],a:"8-event-unit",sec:"8"},
  lfifo:{n:"Lane FIFOs",s:"4×32, one Feeder",o:"new",d:"Each Lane has two FIFOs. The Host gives each Lane one Feeder: a Thread or the Host.",
-  v:[["Thread as Feeder","Fast enough for SPI at 4 clocks per bit. The 16 bits go into the two halves of a word"],["Storage","Latches"],["Host as Feeder","Runs an RP2040 program without a Thread"]],a:"36-lane-feeder",sec:"3.6"},
+  v:[["Thread as Feeder","Fast enough for SPI at 4 clocks per bit. One instruction writes 32 bits from two registers"],["Status","A Thread can test a FIFO without a stall"],["Storage","Latches"],["Host as Feeder","Runs an RP2040 program without a Thread"]],a:"36-lane-feeder",sec:"3.6"},
  flags:{n:"Shared Flags",s:"8 bits",o:"loom",d:"Bits that Threads, Lanes and the Host use to signal each other.",
   v:[["Our change","They are also the RP2040 IRQ flags"]],a:"37-shared-flags",sec:"3.7"},
  lanes:{n:"PIO Lanes",s:"1 instruction in each clock",cells:["L0","L1"],o:"new",d:"Two execution contexts that run the full RP2040 PIO instruction set.",

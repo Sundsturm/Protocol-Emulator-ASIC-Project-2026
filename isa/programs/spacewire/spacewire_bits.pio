@@ -1,0 +1,13 @@
+; SPDX-License-Identifier: Apache-2.0
+; spacewire_bits: Data and Strobe bits
+; Target:      set with the Program
+; Start point: ECSS-E-ST-50-12C
+; Status:      stub. The manifest isa/programs/programs.yaml has the same status.
+;
+; Pins:     the Host sets OUT_BASE, SET_BASE, IN_BASE and SIDESET_BASE.
+; Feeder:   write which Thread, or the Host, supplies the words.
+
+.program spacewire_bits
+.wrap_target
+    nop                                 ; stub
+.wrap

@@ -63,7 +63,7 @@ The folder is `test/verif/lib/market/`.
 
 | Part | Function | Source |
 |---|---|---|
-| **Exchange** | Accepts, rejects and cancels orders. Matches orders by price and then by time. Sends the feed and the replies | A small matching library after a [trial](tooling.md#tool-trials), or our own code |
+| **Exchange** | Accepts, rejects and cancels orders. Matches orders by price and then by time. Sends the feed and the replies | A small matching library after a [trial](../verification/tooling.md#tool-trials), or our own code |
 | **Feed generator** | Makes market events from a seed: normal flow, bursts, price jumps | Our own code |
 | **Packer and decoder** | ITCH and OUCH bytes | Packer from the Essenceia XML layout. Essenceia libraries decode |
 | **Order book** | Book of the full engine | Our own code |

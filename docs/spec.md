@@ -2,7 +2,7 @@
 
 This file is the only specification of the chip. It contains the architecture, the requirements and the contract of each new block.
 
-**Status, Dec 8, 2026:** proposed design. No block of our own is built. The RTL and ISA owners must review sections 7 to 10 before the ISA freeze.
+**Status, Dec 8, 2026:** proposed design. No block of our own is built. The Threads are on hold until the decision in [ADR 0010](adr/0010-own-architecture.md). The RTL and ISA owners must review sections 7 to 10 before the ISA freeze.
 
 [CONTEXT.md](../CONTEXT.md) defines the capitalised terms. [architecture.html](architecture.html) shows the design as an interactive page. If the page and this file differ, this file is correct.
 
@@ -25,9 +25,11 @@ This file is the only specification of the chip. It contains the architecture, t
 
 ## 1. Sources
 
-Loom is our Baseline ([ADR 0005](adr/0005-transplant-a-baseline.md)). The version is `thomasgilbert481/tt_um_loom` at `bd6dc4d`, Apache-2.0. Loom is the default RTL source for the Threads and the Host Port. For each block, the owner can select a better source. The RTL at `bd6dc4d` is identical to the RTL of the last complete Loom build (`19a5513`).
+The Thread architecture is not selected. [ADR 0010](adr/0010-own-architecture.md) stopped the use of Loom for the chip, and [architecture-options.md](architecture-options.md) compares the options.
 
-If two sources disagree, use the authority order in [golden-model.md](golden-model/golden-model.md#1-authority-order).
+**On hold:** each row below that names Loom, and the Thread rows. These rows describe the old design, with Loom at `bd6dc4d`. Do not implement them. Sections 7 (PIO Lane) and 9.1 to 9.2 (receiver line and clock) do not depend on the Threads.
+
+If two sources disagree, use the authority order in [golden-model.md](verification/golden-model/golden-model.md#1-authority-order).
 
 | Subject | Normative source |
 |---|---|
@@ -36,7 +38,7 @@ If two sources disagree, use the authority order in [golden-model.md](golden-mod
 | Event Unit, Pin Owner, Lane Feeder, safety functions | This file |
 | Ethernet receiver | IEEE 802.3 clause 14 for the line, then section 9 |
 | Threads, waits, FIFOs, bit engines, Ethernet serializer | Loom `docs/SEMANTICS.md` |
-| Thread instructions and encodings | Loom `isa/isa.yaml` (0.5.0, 64 instructions), plus our new instructions |
+| Thread instructions and encodings | [isa/threads.yaml](../isa/threads.yaml): Loom 0.5.0 (64 instructions) and 5 new instructions ([isa.md](isa/isa.md)) |
 | Host Port | Loom `docs/HOST_PROTOCOL.md`, plus section 7.10 |
 | Module ports | Loom `docs/INTERFACES.md` |
 | Edge cases from the Loom build | Loom `docs/spec-questions/*.md` (12 logs) |
@@ -150,6 +152,19 @@ The chip has one clock domain. The Host Port samples SCK and does not use it as 
 | `uo[6]` | `HOST_IRQ` | — |
 
 Pin numbers 13 and 14 give the status of the Ethernet serializer. The serializer drives `uo[1:0]` while it is busy. The Ethernet receiver reads `ui[0]` (pin number 8), and pin number 15 gives its status. Put I²C lines on the bidirectional pins.
+
+**FIFO status.** Pin numbers 22 to 27 give the status of FIFOs to a Thread:
+
+| Number | Name | 1 means |
+|---|---|---|
+| 22, 24 | `L0_TX_NF`, `L1_TX_NF` | The TX FIFO of Lane 0 or 1 has space |
+| 23, 25 | `L0_RX_NE`, `L1_RX_NE` | The RX FIFO of Lane 0 or 1 contains a word |
+| 26 | `OUTQ_NF` | The output FIFO of this Thread has space |
+| 27 | `INQ_NE` | The input FIFO of this Thread contains a word |
+
+- `JP` tests a FIFO in one slot and does not stall. `WAITP` waits for a FIFO, with a timeout.
+- Only `JP` and `WAITP` see these numbers. For all other instructions and for Lanes, they read 0.
+- A write to these numbers has no effect. Numbers 28 to 31 read 0.
 
 ### 3.5 Pin Owner
 
@@ -275,7 +290,7 @@ The Event Unit is only 1 clock faster than a wait. Its advantage is that the Thr
 | Host FIFO throughput | Measure at SCK = clk/8 (7.5 MHz), in words per second | Level 3, Workload A |
 | `HOST_IRQ` delay | Measure from the cause to the pin, in clocks | Level 1 |
 | Determinism | The same seed gives the same pin trace on the two simulators | All levels |
-| Workload D | Constant processing latency for each message | [market-engine.md](verification/market-engine.md#5-workload-d-tick-to-trade-and-relay) |
+| Workload D | Constant processing latency for each message | [market-engine.md](emulator/market-engine.md#5-workload-d-tick-to-trade-and-relay) |
 
 ### 5.4 Area
 
@@ -319,6 +334,8 @@ Make a trial build in step 2, also if GitHub is sufficient. The local flow must 
 
 ## 6. Blocks from Loom
 
+> **On hold.** This section describes the old Threads. [ADR 0010](adr/0010-own-architecture.md) stopped the use of Loom for the chip. Do not implement or extend this part.
+
 Section numbers refer to the Loom documents at `bd6dc4d`. "SEM" is `SEMANTICS.md`, "ARCH" is `ARCHITECTURE.md` and "HOST" is `HOST_PROTOCOL.md`. Testpoint prefixes that start with L are Loom check IDs. The column "Level" gives the [Verification Level](verification/levels.md). [rtl-organization.md](rtl/rtl-organization.md) gives the RTL files and ports.
 
 | Block | Function and behaviour | Source | Our change | Level | Testpoints |
@@ -328,7 +345,7 @@ Section numbers refer to the Loom documents at `bd6dc4d`. "SEM" is `SEMANTICS.md
 | `loom_spi_host` | SPI mode 0, MSB first, SCK ≤ clk/8. Keep CS low for 4 clocks before the first edge and after the last. If CS rises in a byte, the block ignores that byte | HOST, ARCH §10 | None | 1, 3, formal | `L1-SPI`, `SPI-1*` |
 | `loom_host_ctl` | Command byte, 16-bit address, 16-bit words, automatic address increment. A read has one dummy byte. A write commits at edge E+4 | HOST, SEM §7 | Adds address space 6 for Lanes, the Pin Owner, Feeder and Matcher registers, and the Load Check | 1, 3 | `HOST-*` |
 | `loom_core` | 4-Thread pipeline with the stages F, D, X and W. Thread state changes only in its own W stage | SEM §1–3, §5 | Event Unit redirect in F. Fault on a missed deadline. Timing changes for 60 MHz | 1, formal | `L2-*`, `SCHED-*`, `ISO-1`, `EVT-*` |
-| `loom_decode` | Generated from `isa.yaml`. A reserved word operates as `NOP` and sets `BADOP` | `isa/isa.yaml` | Adds `ARM`, `DISARM` and Lane FIFO access | 1, formal | `L0-GEN`, `ISA-*` |
+| `loom_decode` | Generated from `isa/threads.yaml`. A reserved word operates as `NOP` and sets `BADOP` | `isa/threads.yaml` | Adds `ARM`, `DISARM` and Lane FIFO access. Bits 2:0 of `CSRR` and `CSRW` must be 0 | 1, formal | `L0-GEN`, `ISA-*` |
 | `loom_regfile` | 8 registers of 16 bits for each Thread | ARCH §14 | None | 1 | `L1-REGF` |
 | `loom_alu` | 16-bit ALU, shifter, `REV`, `PAR`, `SWAP` | SEM §6.1 | None | 1 | `L1-ALU`, `L2-DIR` |
 | `loom_timer` | Fractional tick for each Thread. The mean period is exact to one clock | SEM §4, §6.4 | None | 1, formal | `L1-TIMER-*`, `TIMER-*` |
@@ -461,10 +478,15 @@ The pseudocode in DS 3.5.4.1 and 3.5.4.2 is normative. We add one rule: a stalle
 
 | Instruction | Proposed encoding | Effect |
 |---|---|---|
-| `LPUSH ra, l` | `1110 0010 -aaa ---l` | Copies `ra` into the two halves of a word. Writes the word to the TX FIFO of Lane `l` |
-| `LPOP rd, l, h` | `1110 0011 -ddd --hl` | Removes a word from the RX FIFO of Lane `l`. If `h` is 0, `rd` gets bits 15:0. If `h` is 1, `rd` gets bits 31:16 |
+| `LPUSH ra, rb, l` | `1110 0010 laaa 0bbb` | Writes one word to the TX FIFO of Lane `l`. Bits 31:16 are `ra`, and bits 15:0 are `rb` |
+| `LPOP rd, l, h` | `1110 0011 lddd 000h` | Removes a word from the RX FIFO of Lane `l`. If `h` is 0, `rd` gets bits 15:0. If `h` is 1, `rd` gets bits 31:16 |
+| `LPEEK rd, l, h` | `1110 0011 lddd 001h` | The same as `LPOP`, but the word stays in the FIFO |
 
-The RP2040 also copies narrow writes. The official SPI and I²C drivers use this function, so their programs operate with the two shift directions. Each instruction takes one slot if it does not stall. A Thread moves a maximum of 16 data bits with each word.
+- Each instruction takes one slot if it does not stall.
+- **16-bit data:** use `LPUSH r0, r0, l`. The RP2040 also copies narrow writes into the two halves. The official SPI and I²C drivers use this function, so their programs operate with the two shift directions.
+- **32-bit data:** use `LPUSH` with two registers. To read 32 bits, use `LPEEK` for one half and then `LPOP` for the other half. The official WS2812 program needs 24 bits in one word.
+- **A Thread that is not the Feeder** does not stall. `LPOP` and `LPEEK` write 0.
+- To avoid a stall, test the FIFO status first ([section 3.4](#34-pins)).
 
 ### 7.8 SPI at 4 clocks per bit
 
@@ -562,7 +584,9 @@ We selected an interpretation for each point. Only a real RP2040 or RP2350 can c
 
 Each Thread has one Event Unit with two Matchers ([ADR 0001](adr/0001-n-state-machines-with-event-unit.md)). When an armed Matcher fires, the Thread stops its current work and continues at the vector of the Matcher.
 
-Some protocol events can occur at any time. Examples are an I²C START or STOP in a byte, a UART break, and a USB end-of-packet.
+Some protocol events can occur at any time. An example is an I²C START or STOP in a byte. The Event Unit also records edge times.
+
+A Matcher does not measure a duration. It thus does not find a UART break. It is also not reliable for a USB end-of-packet, because USB 2.0 permits a short SE0 in a usual low-speed transition (section 7.1.4). The Programs find these two events with samples at bit times.
 
 A build parameter can remove the Event Units. PIO Lanes do not have Event Units.
 
@@ -591,7 +615,7 @@ In each clock, the Matcher compares the synchronized pins with their values from
 
 `PENDING` becomes 1 at the next edge. Condition 2 separates an I²C START from data. In a START, SDA falls while SCL stays high.
 
-**Edge Timestamp.** When a Matcher fires and no Matcher of the Thread is `PENDING`, `EVT_TIME` gets the value of `NOW` in that clock. If the second Matcher fires later, `EVT_TIME` does not change. The register thus keeps the time of the first event.
+**Edge Timestamp.** When a Matcher fires and no Matcher of the Thread is `PENDING`, `EVT_TIME` gets the value of `NOW` in that clock. If the second Matcher fires later, `EVT_TIME` does not change. The register thus keeps the time of the first event until the redirect. A new event after the redirect replaces the value, so read the register early in the handler.
 
 - The Program reads `EVT_TIME` in CSR 0x1E. A write has no effect.
 - `NOW` counts ticks. For a resolution of one clock, set the tick to one clock. The range is then 65,536 clocks (1.09 ms at 60 MHz).
@@ -613,14 +637,15 @@ In fetch clock *k* of a valid slot, the Thread takes the redirect if all these c
 |---|---|
 | Fetch address | The vector replaces the PC |
 | `WAIT_ACTIVE` | Clear. The Thread does not complete the wait |
-| `PENDING` and `ARMED` of the taken Matcher | Clear |
+| `PENDING` of the taken Matcher | Clear |
+| `ARMED` | No change. A new event during the handler becomes `PENDING` |
 | `ENABLED` | Clear. No second redirect occurs until the handler permits it |
 | Call depth | Clear, because the Program does not return |
 | Registers, flags, timer, deadline, bit engine, FIFOs, staged pin write | No change |
 
 If the two Matchers are pending, the Thread takes Matcher 0. Matcher 1 stays `PENDING`.
 
-The hardware does not save the address of the stopped instruction. A redirect starts the protocol again at a known point.
+The hardware does not save the address of the stopped instruction. A redirect starts the protocol again at a known point. The work that the Thread did before the redirect cannot continue.
 
 ### 8.4 Instructions
 
@@ -628,12 +653,14 @@ Loom does not use the opcode classes `1110` and `1111`. Proposal:
 
 | Instruction | Encoding | Effect |
 |---|---|---|
-| `ARM m` | `1110 0000 ---- --mm` | For each Matcher in mask `m`, set `ARMED` and clear `PENDING`. Set `ENABLED` |
-| `DISARM m` | `1110 0001 ---- --mm` | For each Matcher in mask `m`, clear `ARMED` and `PENDING` |
+| `ARM m` | `1110 0000 0000 00mm` | For each Matcher in mask `m`, set `ARMED`. Set `ENABLED`. Do not change `PENDING` |
+| `DISARM m` | `1110 0001 0000 00mm` | For each Matcher in mask `m`, clear `ARMED` and `PENDING`. If `m` is 0, clear only `ENABLED` |
 
-`ARM 0` sets only `ENABLED`. A Matcher that is already pending can then cause a redirect. Each instruction takes one slot and does not change the ALU flags.
+- `ARM 0` sets only `ENABLED`. `DISARM 0` stops redirects and keeps all events. Use the two to protect a short sequence.
+- `ARM` does not delete an event. To delete an old event, run `DISARM m` and then `ARM m`.
+- Each instruction takes one slot and does not change the ALU flags.
 
-If a Matcher fires at the edge at which `ARM` or `DISARM` commits for it, the instruction has priority.
+If an armed Matcher fires at the edge at which `ARM` commits, the event stays. If it fires at the edge at which `DISARM` commits for it, `DISARM` has priority.
 
 ### 8.5 Latency
 
@@ -658,9 +685,9 @@ This limit applies only if the Thread runs, `ENABLED` is 1, and Matcher 1 does n
 |---|---|---|
 | E1 | A Matcher fires during `WAITD`, `WAITP`, `WAITE`, `WAITS`, `WAITB` or `DLY` | The wait stops. If `WAITS` is not complete, it does not clear its flag |
 | E2 | A wait completes in the slot in which the Matcher fires | The wait commits. The redirect occurs at the next slot |
-| E3 | A Matcher fires while `PUSH` or `POP` stalls | The FIFO does not change |
+| E3 | A Matcher fires while `PUSH`, `POP`, `LPUSH`, `LPOP` or `LPEEK` stalls | The FIFO does not change |
 | E4 | A Matcher fires during the second half of `LD` or `ST` | The memory access completes first. Then the redirect occurs |
-| E5 | A `SETP ... D` waits for its deadline | The pin write stays staged. If the handler changes the deadline, the time of the pin write also changes |
+| E5 | A `SETP ... D` waits for its deadline | The pin write stays staged, and a `SETD` in the handler can start it at an incorrect time. A handler that starts the protocol again must first run `SETP 31, 0, D`. This replaces the staged write with a write to a number without a pin |
 | E6 | A Matcher fires while the Thread is stopped | `PENDING` becomes 1. The redirect occurs at the first slot after the start |
 | E7 | The Host steps a Thread that has a pending event | The step runs the first handler instruction |
 | E8 | The Thread writes a pin that its own Matcher monitors | The Matcher sees the change as it sees all other changes |
@@ -670,6 +697,8 @@ This limit applies only if the Thread runs, `ENABLED` is 1, and Matcher 1 does n
 | E12 | The level pin and the edge pin change in the same clock | The Matcher does not fire, because the level was not steady |
 | E13 | The handler runs `WAITD` with the old deadline | This is a missed deadline (section 10.2). The handler must run `SETD` first |
 | E14 | The two Matchers fire in the same clock | `EVT_TIME` gets this time one time. The Thread takes Matcher 0 |
+| E15 | Matcher 1 fires, and then Matcher 0 fires before the redirect | The Thread takes Matcher 0 first, so the order is lost. Run `ARM` before the next event is possible. For I²C in fast mode, this is 600 ns (36 clocks) after a START |
+| E16 | The taken Matcher fires again before the handler runs `ARM` | `PENDING` becomes 1. After `ARM`, the Thread starts the handler again |
 
 ### 8.7 Example: I²C Target
 
@@ -731,10 +760,10 @@ After the delimiter, the block collects 16 bits for each word, with the first bi
 | CSR | Name | Contents |
 |---|---|---|
 | 0x1B | `ERX_CTRL` | Enable |
-| 0x1C | `ERX_STAT` | FIFO level, frame active, overflow |
-| 0x1D | `ERX_DATA` | The oldest word. A read removes it |
+| 0x1C | `ERX_STAT` | FIFO level, frame active, overflow, and `END`: the oldest word is an end word |
+| 0x1D | `ERX_DATA` | The oldest word. A read removes it. If the FIFO is empty, a read gives 0 and changes nothing |
 
-The block adds one end word after each frame. The end word gives the CRC result, an odd number of bytes, and an overflow. Pin number 15 is 1 while the FIFO contains a word, so a Thread can use `WAITP`.
+The block adds one end word after each frame. The end word gives the CRC result, an odd number of bytes, and an overflow. Read `END` before `ERX_DATA` to identify it. Each FIFO word thus has a 17th bit. Pin number 15 is 1 while the FIFO contains a word, so a Thread can use `WAITP`.
 
 A word arrives every 96 clocks, which is 24 slots. If the Thread is late and the FIFO is full, the block discards the word and sets the overflow bit.
 
@@ -757,7 +786,7 @@ IEEE 802.3 permits ±13.5 ns of jitter on each transition at the receiver. We si
 
 ## 10. Safety functions
 
-All safety functions are active after reset ([ADR 0009](adr/0009-safety-functions-on-after-reset.md)). The Host cannot switch them off. Only the Compatibility Build (section 6) does not have them.
+All safety functions are active after reset ([ADR 0009](adr/0009-safety-functions-on-after-reset.md)). The Host cannot switch them off.
 
 ### 10.1 Pin protection
 
@@ -807,6 +836,8 @@ The CRC is CRC-32 as in IEEE 802.3. Python `zlib.crc32` gives the same value.
 The check does not include Lane Memory. The Host loads a Lane with the RP2040 registers, and these have no CRC. The Host can read Lane Memory again (deviation D9).
 
 ## 11. Gaps in the Loom specification
+
+Use this list as requirements for the new Threads. It is not a description of our chip.
 
 | Gap | Our solution |
 |---|---|
@@ -894,10 +925,10 @@ Each testpoint becomes an entry in `test/verif/testplan/`. [blocks.yaml](../test
 | LANE-14 | Flags: set, clear, wait, relative numbers, and set with clear. Also changes by a Thread, a Lane and the Host in one clock | DS 3.4.9, section 3.7 |
 | LANE-15 | `SM_RESTART` clears only the listed state. It keeps PC, OSR, X and Y | DS 3.7 `CTRL` |
 | LANE-16 | Load one Lane while the other Lane and all Threads run. Their pin traces do not change | Section 7.10 |
-| LANE-17 | Only the Feeder moves data. `LPUSH` copies the 16 bits, and `LPOP` gives each half. A Thread supplies continuous SPI at full speed | Sections 3.6, 5.3 and 7.7 |
-| LANE-18 | Official `pico-examples` programs without changes: SPI modes 0–3, UART TX and RX, I²C, Manchester, WS2812 | Judges and external bus models. For I²C also the [recorded RP2040 run](golden-model/golden-model.md#62-recorded-rp2040-run) |
+| LANE-17 | Only the Feeder moves data. `LPUSH` writes the two halves. `LPOP` and `LPEEK` give each half, and only `LPOP` removes the word. The FIFO status pins are correct. A Thread supplies continuous SPI at full speed | Sections 3.6, 5.3 and 7.7 |
+| LANE-18 | Official `pico-examples` programs without changes: SPI modes 0–3, UART TX and RX, I²C, Manchester, WS2812 | Judges and external bus models. For I²C also the [recorded RP2040 run](verification/golden-model/golden-model.md#62-recorded-rp2040-run) |
 | LANE-19 | Each point in section 7.12 | Real RP2040 or RP2350 |
-| LANE-20 | The Lane tests fail on the two [Negative DUTs](golden-model/golden-model.md#9-negative-duts) | fpga_pio, mini_kraken |
+| LANE-20 | The Lane tests fail on the two [Negative DUTs](verification/golden-model/golden-model.md#9-negative-duts) | fpga_pio, mini_kraken |
 | LANE-21 | A push is available in the next clock with the latch FIFO, also at gate level | Section 5.4 |
 
 **LANE-18 and I²C.** The official I²C program does not obey the I²C specification at 100 kHz. It holds START for 10 cycles, which is 3.125 µs. The minimum is 4.0 µs. The I²C Judge must report this error. We calculated the value from the source, and MarcosAsh measured it on an RP2040 ([pico-examples issue 796](https://github.com/raspberrypi/pico-examples/issues/796)). Run the program two times: without changes, with this error as the expected result, and with the correction, without errors.
@@ -914,8 +945,8 @@ Each testpoint is a formal property and a directed test. EVT-10 is only a direct
 | EVT-04 | A second redirect does not occur without `ARM` |
 | EVT-05 | Matcher 0 has priority, and the event of Matcher 1 is not lost |
 | EVT-06 | The latency is 6–9 clocks, or a maximum of 13 with a memory access, at all four slot phases |
-| EVT-07 | Corner cases E1 to E14, but not E10 |
-| EVT-08 | If no Matcher is armed, the complete Loom test suite passes without changes on the Compatibility Build |
+| EVT-07 | Corner cases E1 to E16, but not E10 |
+| EVT-08 | Withdrawn ([ADR 0010](adr/0010-own-architecture.md)). Our chip does not have to pass the Loom tests |
 | EVT-09 | The Event Unit of one Thread does not change a different Thread |
 | EVT-10 | I²C Target operates correctly with START and STOP at each bit position |
 | EVT-11 | `EVT_TIME` agrees with section 8.2 at all four slot phases. The difference of two timestamps is exact to one tick |
@@ -945,13 +976,13 @@ Each testpoint is a formal property and a directed test. EVT-10 is only a direct
 | SAFE-06 | No Program in our scope causes a Fault at 60 MHz | All protocol tests |
 | SAFE-07 | One incorrect bit in an address, a data word or the CRC prevents the start | Directed and random |
 | SAFE-08 | A Host write after a correct load clears `LOAD_OK` | Formal |
-| SAFE-09 | The complete Loom test suite passes on the Compatibility Build without changes | Loom |
+| SAFE-09 | Withdrawn ([ADR 0010](adr/0010-own-architecture.md)). Our chip does not have to pass the Loom tests | — |
 
 ## 14. Sign-off
 
-1. **Two builds.** The chip and the Compatibility Build have their own test runs. The results show which build each test used.
+1. **One build.** All results come from the build that we submit.
 2. **Model comparison.** Random Programs run on the RTL and on the Behavioural Model. In each clock, the test compares the pins and the instruction results. A small set runs for each pull request, and a large set runs each night.
-3. **Shared Bug test.** A check that does not use a Behavioural Model must find each Shared Bug ([golden-model.md](golden-model/golden-model.md#step-3-shared-bug-test)).
+3. **Shared Bug test.** A check that does not use a Behavioural Model must find each Shared Bug ([golden-model.md](verification/golden-model/golden-model.md#step-3-shared-bug-test)).
 4. **Protocol tests.** Each example Program runs against an independent bus model. A subset also runs at gate level.
 5. **Formal proofs.** The proofs include the Timing Contract, the Event Unit, pin ownership and the safety functions. They also include the reset state and the independence of a Lane load. If a proof has a depth limit, give the limit.
 6. **Event Unit equivalence.** If we use the Hardcaml version, prove that the SystemVerilog and Hardcaml versions are equivalent ([ADR 0004](adr/0004-hardcaml-dual-implementation-of-event-unit.md)).

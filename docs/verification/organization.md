@@ -1,5 +1,7 @@
 # Bench organization
 
+> **On hold.** The bench of `loom_core`, the Compatibility Build and the refactor of the Loom tests wait for [ADR 0010](../adr/0010-own-architecture.md). All other benches continue.
+
 This file tells how each bench is built, where its files go, and what it checks. [levels.md](levels.md) tells when a level is complete. [rtl-organization.md](../rtl/rtl-organization.md) gives the ports of each block.
 
 **Status, Dec 8, 2026:** the folders exist. They contain no test code.
@@ -54,7 +56,7 @@ Each bench has the same parts. We use pyuvm with cocotb.
 
 1. The reference gets its inputs from the Monitor, not from the Driver.
 2. A Monitor is passive. The same Monitor thus operates in a block bench and in the full chip.
-3. A Scoreboard uses our model only through [`predict`](../golden-model/golden-model-organization.md#3-connection-to-a-bench).
+3. A Scoreboard uses our model only through [`predict`](golden-model/golden-model-organization.md#3-connection-to-a-bench).
 4. In Levels 2 and 3, only pin values decide the result.
 5. Compare a value only when the port table says that it is valid.
 6. Each test prints its seed. The same seed gives the same signals.
@@ -97,13 +99,13 @@ test/                 Tiny Tapeout: Makefile, tb.v, test.py
    ├─ mutation/       mcy configuration
    ├─ gate/           gate-level and SDF runs
    └─ viz/            visual tools
-golden/               Behavioural Models. CLOSED to RTL authors
+test/golden/          Behavioural Models. CLOSED to RTL authors
 emulator/             engines, server and UI
 ```
 
 A bench folder contains `tb_<name>.sv`, `items.py`, `sequences.py`, `scoreboard.py`, `env.py` and `test_<name>.py`. Add a local `agent.py` only if no shared agent is applicable.
 
-`test/verif/` is open to RTL authors, but `golden/` is not ([reason](../../golden/README.md)). The other files in `test/` are for Tiny Tapeout. They are a small set of pin tests that also run on the netlist.
+`test/verif/` is open to RTL authors, but `test/golden/` is not ([reason](../../test/golden/README.md)). The other files in `test/` are for Tiny Tapeout. They are a small set of pin tests that also run on the netlist.
 
 ## 3. Shared agents
 
@@ -128,7 +130,7 @@ An agent that we write for a block operates again in the chip. The columns show 
 | `signal` | Edges with jitter, drift and pulses. It adds these errors also to other agents | Our own code | A | A | A |
 | `market` | ITCH message, order, reply | `lib/market/`, with the `spi` and `uart` agents | — | — | A |
 
-The `eth10` transmitter must not use code from the receiver model. It is thus in `test/verif/lib/agents/eth10/` and not in `golden/`.
+The `eth10` transmitter must not use code from the receiver model. It is thus in `test/verif/lib/agents/eth10/` and not in `test/golden/`.
 
 In Levels 2 and 3, `thread_slot` and the trace agents give information for debug only. They are not available at gate level.
 
@@ -174,7 +176,7 @@ Also run LANE-21 at gate level, because the FIFO uses latches.
 |---|---|
 | DUT | `lane_feeder` with two simple FIFOs |
 | Agents | `thread_slot`, `fifo_port` (Host side and Lane side) |
-| Transactions | `LPUSH`, `LPOP`, Host push, Host pop, change of Feeder |
+| Transactions | `LPUSH`, `LPOP`, `LPEEK`, Host push, Host pop, change of Feeder |
 | Sequences | Each Feeder with each Lane. Access from a Thread that is not the Feeder. Full and empty FIFO |
 | Reference | A queue for each FIFO, and the rules of spec section 7.7 |
 | Compare | Order and value of the words, halves, error pulses |
@@ -334,7 +336,7 @@ Also run LANE-21 at gate level, because the FIFO uses latches.
 | Coverage | Method × slot phase × amount of other work |
 | Testpoints | None of its own. EVT-06 and LANE-10 have the same limits |
 
-### Compatibility Build
+### Compatibility Build (removed by ADR 0010)
 
 The Compatibility Build has its own run of the Loom suite without changes. This run checks EVT-08 and SAFE-09.
 
@@ -392,7 +394,7 @@ A Level 3 environment contains many Level 2 agents and one **virtual sequencer**
 | `workload_b` | The same | Four events in one clock window | All frames complete |
 | `workload_c` | The same | One fault while the traffic continues | Specified result, or recovery after a reset |
 | `workload_d` | `host_port`, `market`, `i2c`, `eth10` (optional) | ITCH messages with bursts and gaps. Feed handler, tick-to-trade and relay modes | Python decision, reference order book, Oracle, Spec |
-| `workload_h` | `host_port`, `market` | The seven scenarios in [market-engine.md](market-engine.md#6-workload-h-closed-trading-loop). The exchange is a responder | Inventory at the exchange against the engine, duplicate orders, time of the emergency stop |
+| `workload_h` | `host_port`, `market` | The seven scenarios in [market-engine.md](../emulator/market-engine.md#6-workload-h-closed-trading-loop). The exchange is a responder | Inventory at the exchange against the engine, duplicate orders, time of the emergency stop |
 | `workload_i` | `pads` | Inputs from a record | Each pin in each clock against the record |
 | `workload_j` | `host_port`, `uart`, `spi`, `i2c` | Traffic without the monitor Thread, then with it | Time line of the Thread against the Monitors. Equal pin traces in the two runs |
 

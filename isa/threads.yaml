@@ -1,0 +1,251 @@
+# SPDX-License-Identifier: Apache-2.0
+# ON HOLD (docs/adr/0010-own-architecture.md). Do not implement or extend this instruction set.
+#
+# Thread instruction set, ISA v1 draft. This file is the only source of the encodings.
+#
+# It comes from Loom (isa/isa.yaml 0.5.0 at bd6dc4d, Apache-2.0). We added ARM, DISARM,
+# LPUSH, LPOP, LPEEK, the CSRs 0x1B to 0x1E and the pins 15 and 22 to 27. Each addition has the word "ours".
+# The additions are proposals until the ISA freeze (docs/open-questions.md, 52 and 53).
+#
+# After a change, run:  python -m isa.tools.isa check   and   python -m isa.tools.isa gen
+#
+# Format strings are 16 characters, MSB first. Digits are fixed bits. A letter
+# names a field; repeated letters are that field's bits, MSB first. '-' is a
+# don't-care that the assembler emits as 0 and the decoder ignores.
+
+meta:
+  name: threads
+  version: "1.0.0-draft"
+  word_bits: 16
+  registers: 8
+  register_bits: 16
+  pc_bits: 10
+  threads: 4
+  slot_clocks: 4
+  flags: [Z, C, T]
+
+field_types:
+  d: {name: rd,   bits: 3, kind: reg,   doc: destination register}
+  a: {name: ra,   bits: 3, kind: reg,   doc: source register A}
+  b: {name: rb,   bits: 3, kind: reg,   doc: source register B}
+  f: {name: funct, bits: 3, kind: enum, doc: sub-operation}
+  i: {name: imm,  bits: var, kind: uimm, doc: unsigned immediate}
+  r: {name: rel,  bits: var, kind: simm, doc: signed PC-relative offset in instructions, from the next PC}
+  A: {name: abs,  bits: 10, kind: addr, doc: absolute instruction address}
+  p: {name: pin,  bits: 5, kind: pin,   doc: pin index 0..31, see pins section}
+  v: {name: val,  bits: 1, kind: bit,   doc: pin level}
+  e: {name: edge, bits: 2, kind: enum,  doc: 0 rise, 1 fall, 2 any}
+  n: {name: flag, bits: 3, kind: uimm,  doc: shared flag number 0..7}
+  c: {name: cond, bits: var, kind: enum, doc: condition code}
+  T: {name: tmo,  bits: 1, kind: bit,   doc: 1 = abort at deadline and set T}
+  C: {name: csr,  bits: 5, kind: csr,   doc: CSR number}
+  w: {name: wr,   bits: 1, kind: bit,   doc: 1 = write}
+  s: {name: set,  bits: 1, kind: bit,   doc: 1 = set, 0 = clear}
+  L: {name: lat,  bits: 1, kind: bit,   doc: "1 = stage the write for the thread's next deadline (SEMANTICS 6.10)"}
+  m: {name: mask, bits: 2, kind: enum,  doc: "ours: Matcher mask, bit 0 is Matcher 0"}
+  l: {name: lane, bits: 1, kind: enum,  doc: "ours: PIO Lane 0 or 1"}
+  h: {name: half, bits: 1, kind: enum,  doc: "ours: 0 = bits 15:0, 1 = bits 31:16"}
+
+timing_classes:
+  one_slot: every execution costs exactly one slot
+  wait: re-issues each slot until the condition holds (or the deadline, if T=1); each re-issue is one slot
+  blocking: re-issues each slot while the FIFO cannot serve the request
+  two_slot: every execution costs exactly two slots of its own thread and no cycle of another's; the second slot completes the access (SEMANTICS 6.11, D-027)
+
+instructions:
+  # ---------------------------------------------------------------- ALU
+  - {name: ADD,  fmt: "0000fffdddaaabbb", fixed: {f: 0}, ops: [rd, ra, rb], sem: "rd = ra + rb", flags: [Z, C], timing: one_slot, class: alu}
+  - {name: SUB,  fmt: "0000fffdddaaabbb", fixed: {f: 1}, ops: [rd, ra, rb], sem: "rd = ra - rb; C = (ra >= rb)", flags: [Z, C], timing: one_slot, class: alu}
+  - {name: AND,  fmt: "0000fffdddaaabbb", fixed: {f: 2}, ops: [rd, ra, rb], sem: "rd = ra & rb; C = 0", flags: [Z, C], timing: one_slot, class: alu}
+  - {name: OR,   fmt: "0000fffdddaaabbb", fixed: {f: 3}, ops: [rd, ra, rb], sem: "rd = ra | rb; C = 0", flags: [Z, C], timing: one_slot, class: alu}
+  - {name: XOR,  fmt: "0000fffdddaaabbb", fixed: {f: 4}, ops: [rd, ra, rb], sem: "rd = ra ^ rb; C = 0", flags: [Z, C], timing: one_slot, class: alu}
+  - {name: SHL,  fmt: "0000fffdddaaabbb", fixed: {f: 5}, ops: [rd, ra, rb], sem: "rd = ra << rb[3:0]; C = last bit shifted out (0 if amount 0)", flags: [Z, C], timing: one_slot, class: alu}
+  - {name: SHR,  fmt: "0000fffdddaaabbb", fixed: {f: 6}, ops: [rd, ra, rb], sem: "rd = ra >> rb[3:0] (logical); C = last bit shifted out", flags: [Z, C], timing: one_slot, class: alu}
+  - {name: ROR,  fmt: "0000fffdddaaabbb", fixed: {f: 7}, ops: [rd, ra, rb], sem: "rd = rotate_right(ra, rb[3:0]); C = last bit rotated", flags: [Z, C], timing: one_slot, class: alu}
+
+  - {name: ADDI, fmt: "0001fffdddiiiiii", fixed: {f: 0}, ops: [rd, imm6], sem: "rd = rd + imm6", flags: [Z, C], timing: one_slot, class: alui}
+  - {name: SUBI, fmt: "0001fffdddiiiiii", fixed: {f: 1}, ops: [rd, imm6], sem: "rd = rd - imm6; C = (rd >= imm6)", flags: [Z, C], timing: one_slot, class: alui}
+  - {name: ANDI, fmt: "0001fffdddiiiiii", fixed: {f: 2}, ops: [rd, imm6], sem: "rd = rd & imm6; C = 0", flags: [Z, C], timing: one_slot, class: alui}
+  - {name: ORI,  fmt: "0001fffdddiiiiii", fixed: {f: 3}, ops: [rd, imm6], sem: "rd = rd | imm6; C = 0", flags: [Z, C], timing: one_slot, class: alui}
+  - {name: XORI, fmt: "0001fffdddiiiiii", fixed: {f: 4}, ops: [rd, imm6], sem: "rd = rd ^ imm6; C = 0", flags: [Z, C], timing: one_slot, class: alui}
+  - {name: SHLI, fmt: "0001fffdddiiiiii", fixed: {f: 5}, ops: [rd, imm6], sem: "rd = rd << imm6[3:0]; C = last bit out", flags: [Z, C], timing: one_slot, class: alui}
+  - {name: SHRI, fmt: "0001fffdddiiiiii", fixed: {f: 6}, ops: [rd, imm6], sem: "rd = rd >> imm6[3:0]; C = last bit out", flags: [Z, C], timing: one_slot, class: alui}
+  - {name: CMPI, fmt: "0001fffdddiiiiii", fixed: {f: 7}, ops: [rd, imm6], sem: "flags of rd - imm6; rd unchanged", flags: [Z, C], timing: one_slot, class: alui}
+
+  - {name: LDI,  fmt: "00100dddiiiiiiii", ops: [rd, imm8], sem: "rd = zero_extend(imm8)", flags: [], timing: one_slot, class: ldi}
+  - {name: LDIH, fmt: "00101dddiiiiiiii", ops: [rd, imm8], sem: "rd[15:8] = imm8; rd[7:0] unchanged", flags: [], timing: one_slot, class: ldi}
+
+  - {name: MOV,  fmt: "0011fffdddaaa---", fixed: {f: 0}, ops: [rd, ra], sem: "rd = ra", flags: [], timing: one_slot, class: unary}
+  - {name: NOT,  fmt: "0011fffdddaaa---", fixed: {f: 1}, ops: [rd, ra], sem: "rd = ~ra; C = 0", flags: [Z, C], timing: one_slot, class: unary}
+  - {name: NEG,  fmt: "0011fffdddaaa---", fixed: {f: 2}, ops: [rd, ra], sem: "rd = 0 - ra; C = (ra == 0)", flags: [Z, C], timing: one_slot, class: unary}
+  - {name: CMP,  fmt: "0011fffdddaaa---", fixed: {f: 3}, ops: [rd, ra], sem: "flags of rd - ra; nothing written", flags: [Z, C], timing: one_slot, class: unary}
+  - {name: TEST, fmt: "0011fffdddaaa---", fixed: {f: 4}, ops: [rd, ra], sem: "Z = ((rd & ra) == 0); C = 0; nothing written", flags: [Z, C], timing: one_slot, class: unary}
+  - {name: REV,  fmt: "0011fffdddaaa---", fixed: {f: 5}, ops: [rd, ra], sem: "rd = bit_reverse16(ra); C = 0", flags: [Z, C], timing: one_slot, class: unary}
+  - {name: PAR,  fmt: "0011fffdddaaa---", fixed: {f: 6}, ops: [rd, ra], sem: "rd = ra; C = XOR of all 16 bits of ra (1 when the number of 1s is odd)", flags: [Z, C], timing: one_slot, class: unary}
+  - {name: SWAP, fmt: "0011fffdddaaa---", fixed: {f: 7}, ops: [rd, ra], sem: "rd = {ra[7:0], ra[15:8]}; C = 0", flags: [Z, C], timing: one_slot, class: unary}
+
+  # ------------------------------------------------------------ control
+  - {name: JMP,  fmt: "010000AAAAAAAAAA", ops: [abs10], sem: "PC = abs10", flags: [], timing: one_slot, class: jump}
+  - {name: CALL, fmt: "010001AAAAAAAAAA", ops: [abs10], sem: "push PC+1 on the 2-entry return stack (oldest dropped on overflow); PC = abs10", flags: [], timing: one_slot, class: jump}
+  - {name: RET,  fmt: "010010----------", ops: [], sem: "PC = pop return stack (PC+1 if empty)", flags: [], timing: one_slot, class: jump}
+  - {name: HALT, fmt: "010011----------", ops: [], sem: "RUN[t] = 0; HALTED[t] = 1; PC = PC+1", flags: [], timing: one_slot, class: jump}
+
+  - {name: BZ,   fmt: "0101ccc0rrrrrrrr", fixed: {c: 0}, ops: [rel8], sem: "if Z: PC = PC+1+rel8", flags: [], timing: one_slot, class: branch}
+  - {name: BNZ,  fmt: "0101ccc0rrrrrrrr", fixed: {c: 1}, ops: [rel8], sem: "if !Z: PC = PC+1+rel8", flags: [], timing: one_slot, class: branch}
+  - {name: BC,   fmt: "0101ccc0rrrrrrrr", fixed: {c: 2}, ops: [rel8], sem: "if C: PC = PC+1+rel8", flags: [], timing: one_slot, class: branch}
+  - {name: BNC,  fmt: "0101ccc0rrrrrrrr", fixed: {c: 3}, ops: [rel8], sem: "if !C: PC = PC+1+rel8", flags: [], timing: one_slot, class: branch}
+  - {name: BT,   fmt: "0101ccc0rrrrrrrr", fixed: {c: 4}, ops: [rel8], sem: "if T: PC = PC+1+rel8", flags: [], timing: one_slot, class: branch}
+  - {name: BNT,  fmt: "0101ccc0rrrrrrrr", fixed: {c: 5}, ops: [rel8], sem: "if !T: PC = PC+1+rel8", flags: [], timing: one_slot, class: branch}
+  - {name: DJNZ, fmt: "01100dddrrrrrrrr", ops: [rd, rel8], sem: "rd = rd - 1; if rd != 0 (after decrement): PC = PC+1+rel8", flags: [], timing: one_slot, class: branch}
+  - {name: JP,   fmt: "0111vppppprrrrrr", ops: [pin, val, rel6], sem: "if pin_in(pin) == val: PC = PC+1+rel6", flags: [], timing: one_slot, class: branch}
+
+  # --------------------------------------------------------------- pins
+  - {name: SETP, fmt: "100000vppppp---L", ops: [pin, val, lat], sem: "L=0: drive pin to val (open-drain rule applies to BIDIR pins with OD_MASK set; writes to read-only indices are ignored). L=1 (assembler token D): stage the write; it lands on the exact edge of the thread's next deadline (SEMANTICS 6.10)", flags: [], timing: one_slot, class: pin}
+  - {name: OEP,  fmt: "100001vppppp----", ops: [pin, val], sem: "PIN_OE[pin] = val; pin must be 0..7, others ignored", flags: [], timing: one_slot, class: pin}
+  - {name: OUT,  fmt: "100010---aaa----", ops: [ra], sem: "write ra[OUTGRP.cnt-1:0] to pins OUTGRP.base .. base+cnt-1", flags: [], timing: one_slot, class: pin}
+  - {name: IN,   fmt: "100011---ddd----", ops: [rd], sem: "rd = zero_extend(pins INGRP.base .. base+cnt-1)", flags: [], timing: one_slot, class: pin}
+
+  # --------------------------------------------------------------- wait
+  - {name: WAITD, fmt: "1001000-iiiiiiii", ops: [imm8], sem: "TD = TD + imm8; stall until reached(NOW, TD)", flags: [], timing: wait, class: wait}
+  - {name: WAITP, fmt: "1001001vpppppT--", ops: [pin, val, tmo], sem: "stall until pin_in(pin) == val; if T and reached(NOW, TD): stop and set T flag, else clear T", flags: [T], timing: wait, class: wait}
+  - {name: WAITE, fmt: "1001010eepppppT-", ops: [pin, edge, tmo], sem: "stall until the selected edge is seen on pin since the previous slot; timeout as WAITP", flags: [T], timing: wait, class: wait}
+  - {name: WAITS, fmt: "1001011nnnT-----", ops: [flag, tmo], sem: "stall until SFLAGS[n] == 1, then clear it atomically; timeout as WAITP", flags: [T], timing: wait, class: wait}
+  - {name: WAITB, fmt: "1001100ccT------", ops: [cond2, tmo], sem: "stall until BE condition: 0 BE idle, 1 OUTQ not full, 2 INQ not empty, 3 a tick occurred since the previous slot; timeout as WAITP", flags: [T], timing: wait, class: wait}
+  - {name: DLY,   fmt: "1001101-iiiiiiii", ops: [imm8], sem: "stall imm8 ticks counted from this slot; TD unchanged", flags: [], timing: wait, class: wait}
+  - {name: SETD,  fmt: "1001110-iiiiiiii", ops: [imm8], sem: "TD = NOW + imm8", flags: [], timing: one_slot, class: wait}
+  - {name: NOP,   fmt: "1001111---------", ops: [], sem: "nothing", flags: [], timing: one_slot, class: wait}
+
+  # --------------------------------------------------- data and bit engine
+  - {name: PUSH,  fmt: "101000000aaa----", ops: [ra], sem: "OUTQ.push(ra); stalls while full", flags: [], timing: blocking, class: fifo}
+  - {name: POP,   fmt: "101000001ddd----", ops: [rd], sem: "rd = INQ.pop(); stalls while empty", flags: [], timing: blocking, class: fifo}
+  - {name: SHO,   fmt: "101001000-------", ops: [], sem: "b = DIR ? SR[15] : SR[0]; pin write of b^INV to BE_PINS.out; shift SR; CNT = max(CNT-1, 0); Z = (CNT == 0); CRC update with b if CRC_EN (SEMANTICS 6.9). NRZI, Manchester and stuffing as in SEMANTICS 6.9.1", flags: [Z], timing: one_slot, class: be}
+  - {name: SHI,   fmt: "101001001-------", ops: [], sem: "s = pin_in(BE_PINS.in)^INV shifted into SR (per DIR); CNT = max(CNT-1, 0); Z = (CNT == 0); CRC update with s if CRC_EN (SEMANTICS 6.9). T = stuffing violation (SEMANTICS 6.9.1)", flags: [Z, T], timing: one_slot, class: be}
+  - {name: LDSR,  fmt: "101010000aaa----", ops: [ra], sem: "SR = ra", flags: [], timing: one_slot, class: be}
+  - {name: STSR,  fmt: "101010001ddd----", ops: [rd], sem: "rd = SR", flags: [], timing: one_slot, class: be}
+  - {name: CRCI,  fmt: "101011000-------", ops: [], sem: "CRC = CRC_INIT; the encoder and stuffing state are left alone (6.9.1)", flags: [], timing: one_slot, class: be}
+  - {name: STCRC, fmt: "101011001ddd----", ops: [rd], sem: "rd = CRC", flags: [], timing: one_slot, class: be}
+
+  # ---------------------------------------------------------------- CSR
+  # ours: Loom ignores bits 2:0. Here they must be 0, so that more CSRs are possible later.
+  - {name: CSRR, fmt: "10110CCCCCddd000", ops: [rd, csr], sem: "rd = CSR[csr]", flags: [], timing: one_slot, class: csr}
+  - {name: CSRW, fmt: "10111CCCCCaaa000", ops: [csr, ra], sem: "CSR[csr] = ra (read-only CSRs ignore the write)", flags: [], timing: one_slot, class: csr}
+
+  # -------------------------------------------------------------- flags
+  - {name: CLR,  fmt: "11000nnn--------", ops: [flag], sem: "SFLAGS[n] = 0", flags: [], timing: one_slot, class: sflag}
+  - {name: SIG,  fmt: "11001nnn--------", ops: [flag], sem: "SFLAGS[n] = 1", flags: [], timing: one_slot, class: sflag}
+
+  # ------------------------------------------------ data memory (optional)
+  - {name: LD,   fmt: "11010dddaaaiiiii", ops: [rd, ra, imm5], sem: "rd = IMEM[(ra + imm5) mod IMEM_WORDS], the data memory being the instruction memory (SEMANTICS 6.11); two slots; NOP with BADOP if DMEM not built", flags: [], timing: two_slot, class: mem, optional: DMEM}
+  - {name: ST,   fmt: "11011dddaaaiiiii", ops: [rd, ra, imm5], sem: "IMEM[(ra + imm5) mod IMEM_WORDS] = rd (SEMANTICS 6.11); two slots; NOP with BADOP if DMEM not built", flags: [], timing: two_slot, class: mem, optional: DMEM}
+
+  # ------------------------------------------ ours: Event Unit (spec section 8.4)
+  - {name: ARM,    fmt: "11100000000000mm", ops: [mask2], sem: "for each Matcher in mask: ARMED = 1; then ENABLED = 1; PENDING does not change (spec 8.4)", flags: [], timing: one_slot, class: evt, optional: EVT}
+  - {name: DISARM, fmt: "11100001000000mm", ops: [mask2], sem: "for each Matcher in mask: ARMED = 0, PENDING = 0. DISARM 0: ENABLED = 0 only (spec 8.4)", flags: [], timing: one_slot, class: evt, optional: EVT}
+
+  # ------------------------------------------ ours: Lane FIFOs (spec section 7.7)
+  - {name: LPUSH,  fmt: "11100010laaa0bbb", ops: [ra, rb, lane], sem: "Lane TX FIFO.push({ra, rb}); stalls while full; only the Feeder has an effect (spec 7.7)", flags: [], timing: blocking, class: lfifo, optional: LANES}
+  - {name: LPOP,   fmt: "11100011lddd000h", ops: [rd, lane, half], sem: "w = Lane RX FIFO.pop(); rd = half ? w[31:16] : w[15:0]; stalls while empty; rd = 0 if the Thread is not the Feeder (spec 7.7)", flags: [], timing: blocking, class: lfifo, optional: LANES}
+  - {name: LPEEK,  fmt: "11100011lddd001h", ops: [rd, lane, half], sem: "the same as LPOP, but the word stays in the FIFO (spec 7.7)", flags: [], timing: blocking, class: lfifo, optional: LANES}
+
+reserved:
+  - {pattern: "0101ccc1rrrrrrrr", note: "branch with bit 8 set"}
+  - {pattern: "0101110-rrrrrrrr", note: "cond 6"}
+  - {pattern: "0101111-rrrrrrrr", note: "cond 7"}
+  - {pattern: "01101-----------", note: "DJNZ variant"}
+  - {pattern: "11100100--------", note: "class E, kept for a return from an event (docs/isa/isa-review.md)"}
+  - {pattern: "11100101--------", note: "class E, free"}
+  - {pattern: "1110011---------", note: "class E, free"}
+  - {pattern: "11101-----------", note: "class E, free"}
+  - {pattern: "1111------------", note: "class F"}
+  # Any pattern not matched by an instruction executes as NOP and sets BADOP[t].
+
+csrs:
+  0x00: {name: TICK_INT,  rw: RW, bits: 16, doc: "integer tick divider, minimum 1"}
+  0x01: {name: TICK_FRAC, rw: RW, bits: 8,  doc: fractional tick divider in 1/256 clocks}
+  0x02: {name: OUTGRP,    rw: RW, bits: 10, doc: "base[4:0], cnt[9:5] for OUT"}
+  0x03: {name: INGRP,     rw: RW, bits: 10, doc: "base[4:0], cnt[9:5] for IN"}
+  0x04: {name: BE_CFG,    rw: RW, bits: 13, doc: see ARCHITECTURE 8.1}
+  0x05: {name: BE_PINS,   rw: RW, bits: 10, doc: "out[4:0], in[9:5]"}
+  0x06: {name: BE_RELOAD, rw: RW, bits: 5,  doc: CNT reload in auto mode}
+  0x07: {name: CRC_POLY,  rw: RW, bits: 16, doc: left-aligned polynomial}
+  0x08: {name: CRC_INIT,  rw: RW, bits: 16, doc: loaded by CRCI}
+  0x09: {name: NOW,       rw: R,  bits: 16, doc: local time}
+  0x0A: {name: TD,        rw: RW, bits: 16, doc: deadline}
+  0x0B: {name: FLAGS,     rw: RW, bits: 3,  doc: "{T, C, Z}"}
+  0x0C: {name: TID,       rw: R,  bits: 2,  doc: thread id}
+  0x0D: {name: SR,        rw: RW, bits: 16, doc: shift register}
+  0x0E: {name: CNT,       rw: RW, bits: 5,  doc: remaining bits}
+  0x0F: {name: CRC,       rw: RW, bits: 16, doc: accumulator}
+  0x10: {name: OD_MASK,   rw: RW, bits: 8,  doc: global open-drain mode per BIDIR pin}
+  0x11: {name: PIN_OUT,   rw: RW, bits: 16, doc: global raw output register}
+  0x12: {name: PIN_OE,    rw: RW, bits: 8,  doc: global raw OE register}
+  0x13: {name: PIN_IN,    rw: R,  bits: 16, doc: synchronised inputs}
+  0x14: {name: SFLAGS,    rw: RW, bits: 8,  doc: shared flags; write sets}
+  0x15: {name: HOST_IRQ,  rw: W,  bits: 1,  doc: pulse HOST_IRQ}
+  0x16: {name: ETX_CFG,   rw: RW, bits: 10, doc: "ETX (Ethernet serializer, SEMANTICS 6.12) config {IDL[9:6], FCS[5], PRE[4], HALFN[3:0]}; reset 0x01B1; written only while idle"}
+  0x17: {name: ETX_DATA,  rw: W,  bits: 16, doc: "ETX: next frame word, low byte first; starts a frame when idle"}
+  0x18: {name: ETX_LAST,  rw: W,  bits: 16, doc: "ETX: last frame word, both bytes"}
+  0x19: {name: ETX_LAST1, rw: W,  bits: 16, doc: "ETX: last frame word, low byte only"}
+  0x1A: {name: ETX_STAT,  rw: RW, bits: 5,  doc: "ETX: {REF, UNDER, FDONE, RDY, BUSY}; write 1 to clear bits 4:2; reset 0x0002"}
+  # ours. 0x1F is free. Bits 2:0 of CSRR and CSRW can select more CSRs later. The bit fields of 0x1B and 0x1C are proposals.
+  0x1B: {name: ERX_CTRL,  rw: RW, bits: 1,  doc: "ours: Ethernet receiver enable (spec 9.3)"}
+  0x1C: {name: ERX_STAT,  rw: R,  bits: 6,  doc: "ours: {END[5], OVERFLOW[4], ACTIVE[3], LEVEL[2:0]} (spec 9.3)"}
+  0x1D: {name: ERX_DATA,  rw: R,  bits: 16, doc: "ours: oldest word of the receiver; a read removes it; 0 if the FIFO is empty (spec 9.3)"}
+  0x1E: {name: EVT_TIME,  rw: R,  bits: 16, doc: "ours: Edge Timestamp of the Thread (spec 8.2)"}
+
+pins:
+  # index: name, direction (from the chip's point of view: in, out, bidir, or
+  # status for a read-only internal signal with no pad, D-036), TT pad
+  0:  {name: BIDIR0, dir: bidir, pad: "uio[0]"}
+  1:  {name: BIDIR1, dir: bidir, pad: "uio[1]"}
+  2:  {name: BIDIR2, dir: bidir, pad: "uio[2]"}
+  3:  {name: BIDIR3, dir: bidir, pad: "uio[3]"}
+  4:  {name: BIDIR4, dir: bidir, pad: "uio[4]"}
+  5:  {name: BIDIR5, dir: bidir, pad: "uio[5]"}
+  6:  {name: BIDIR6, dir: bidir, pad: "uio[6]"}
+  7:  {name: BIDIR7, dir: bidir, pad: "uio[7]"}
+  8:  {name: IN0,    dir: in,    pad: "ui[0]"}
+  9:  {name: IN1,    dir: in,    pad: "ui[1]"}
+  10: {name: IN2,    dir: in,    pad: "ui[2]"}
+  11: {name: IN3,    dir: in,    pad: "ui[3]"}
+  12: {name: IN4,    dir: in,    pad: "ui[7]"}   # ui[4..6] are the host SPI pins
+  13: {name: ETX_RDY,  dir: status, pad: "none (Ethernet serializer status, SEMANTICS 6.12)"}
+  14: {name: ETX_BUSY, dir: status, pad: "none (Ethernet serializer status, SEMANTICS 6.12)"}
+  15: {name: ERX_NE,   dir: status, pad: "none (ours: the Ethernet receiver FIFO has a word, spec 9.3)"}
+  16: {name: OUT0,   dir: out,   pad: "uo[0]"}
+  17: {name: OUT1,   dir: out,   pad: "uo[1]"}
+  18: {name: OUT2,   dir: out,   pad: "uo[2]"}
+  19: {name: OUT3,   dir: out,   pad: "uo[3]"}
+  20: {name: OUT4,   dir: out,   pad: "uo[4]"}
+  21: {name: OUT5,   dir: out,   pad: "uo[5]"}
+  # ours: FIFO status for JP and WAITP only (spec 3.4). 28 to 31 stay without a pin.
+  22: {name: L0_TX_NF, dir: status, pad: "none (ours: the TX FIFO of Lane 0 has space)"}
+  23: {name: L0_RX_NE, dir: status, pad: "none (ours: the RX FIFO of Lane 0 has a word)"}
+  24: {name: L1_TX_NF, dir: status, pad: "none (ours: the TX FIFO of Lane 1 has space)"}
+  25: {name: L1_RX_NE, dir: status, pad: "none (ours: the RX FIFO of Lane 1 has a word)"}
+  26: {name: OUTQ_NF,  dir: status, pad: "none (ours: the OUTQ of this Thread has space)"}
+  27: {name: INQ_NE,   dir: status, pad: "none (ours: the INQ of this Thread has a word)"}
+
+crc_presets:
+  usb5:   {poly: 0x05,   init: 0x1F,   width: 5,  doc: "USB token CRC5, x^5+x^2+1"}
+  usb16:  {poly: 0x8005, init: 0xFFFF, width: 16, doc: "USB data CRC16, x^16+x^15+x^2+1"}
+  can15:  {poly: 0x4599, init: 0x0000, width: 15, doc: "CAN CRC15, x^15+x^14+x^10+x^8+x^7+x^4+x^3+1"}
+  smbus8: {poly: 0x07,   init: 0x00,   width: 8,  doc: "CRC-8 (SMBus PEC), x^8+x^2+x+1"}
+  # Canonical n-bit form. The CRC unit works on a left-aligned 16-bit register
+  # (SEMANTICS 6.9), so a program loads poly << (16 - width) and
+  # init << (16 - width) itself (there is no .crc directive); L1-BE-CRC checks
+  # the result against a Python reference.
+
+# Symbolic operand values. The assembler takes these spellings from here.
+enums:
+  edge:  {RISE: 0, FALL: 1, ANY: 2}                       # WAITE edge operand
+  cond:  {BE_IDLE: 0, OUTQ_NF: 1, INQ_NE: 2, TICK: 3}     # WAITB condition operand
+  mask:  {M0: 1, M1: 2, BOTH: 3}                          # ours: ARM and DISARM
+  lane:  {LANE0: 0, LANE1: 1}                             # ours: LPUSH, LPOP and LPEEK
+  half:  {LOW: 0, HIGH: 1}                                # ours: LPOP and LPEEK
+
+pseudo_ops:
+  - {name: MOV16, expands: "LDI rd, lo8; LDIH rd, hi8", doc: "16-bit immediate; one word when the value is known in pass 1 and fits 8 bits"}
+  - {name: BRA,   expands: "JMP label", doc: unconditional absolute jump to a label}
+  - {name: INC,   expands: "ADDI rd, 1"}
+  - {name: DEC,   expands: "SUBI rd, 1"}

@@ -41,9 +41,8 @@ Until our RTL is available, each level runs on the Stand-in DUT. Levels 2 and 3 
 | Part | Contents | Reference |
 |---|---|---|
 | **Block benches** | 12 Contract Blocks, each one alone ([list](organization.md#4-level-1-benches)) | Expected Results, model block |
-| **Thread co-simulation** | Random Thread Programs on `loom_core`. First on Loom, then with our changes | `loomsim` after its [audit](../golden-model/golden-model.md#72-audit-of-loomsim) |
+| **Thread co-simulation** | Random Thread Programs on `loom_core`. First on Loom, then with our changes | `loomsim` after its [audit](golden-model/golden-model.md#72-audit-of-loomsim) |
 | **Chip co-simulation** | Random Programs for Threads and Lanes together, with Host traffic | Chip model |
-| **Loom suite** | The Loom tests without changes, on the Compatibility Build | Loom |
 
 The co-simulation compares the pads and the instruction results in each clock. It compares the full state after each 500 clocks.
 
@@ -71,13 +70,13 @@ This is the main experiment for our architecture. With more work, the latency of
 |---|---|
 | **Start of a block bench** | The ports are accepted. The model block agrees with its approved rows |
 | **End of a block bench** | Each testpoint of the block passes. 10,000 random sequences show no difference. The bench fails on the stub |
-| **End of Level 1** | All block benches and the chip co-simulation pass. Instruction bins have 100% coverage. Workload E agrees with spec.md section 5.2. A check without a model finds each [Shared Bug](../golden-model/golden-model.md#step-3-shared-bug-test) |
+| **End of Level 1** | All block benches and the chip co-simulation pass. Instruction bins have 100% coverage. Workload E agrees with spec.md section 5.2. A check without a model finds each [Shared Bug](golden-model/golden-model.md#step-3-shared-bug-test) |
 
 ## 3. Level 2: Protocol
 
 ### Scope
 
-One protocol operates at a time. [spec.md section 4](../spec.md#4-protocol-requirements) gives the rates and the order. [golden-model.md section 2.1](../golden-model/golden-model.md#21-references-for-each-protocol) gives the references.
+One protocol operates at a time. [spec.md section 4](../spec.md#4-protocol-requirements) gives the rates and the order. [golden-model.md section 2.1](golden-model/golden-model.md#21-references-for-each-protocol) gives the references.
 
 | Order | Protocol | Faults in Level 2 |
 |---|---|---|
@@ -91,7 +90,7 @@ One protocol operates at a time. [spec.md section 4](../spec.md#4-protocol-requi
 
 **Required matrix.** The [Scorecard](scorecard.md) uses these cells. They are UART at 115200 baud, SPI Controller modes 0–3, I²C Controller and Target at 100 and 400 kHz with stretching, and the Host workflow. The Host workflow is in Level 3.
 
-**Loom Programs.** We test only the Programs for the protocols in `spec.md`. All other Loom Programs get the label "from Loom, not tested by us" (question 29).
+**Programs of other designs.** We do not use Loom Programs in our chip ([ADR 0010](../adr/0010-own-architecture.md)). We test only our own Programs for the protocols in `spec.md`.
 
 | Additional case | Decision |
 |---|---|
@@ -163,8 +162,8 @@ The result gives no points in the Scorecard.
 | **Workload A: bursts** | An SPI device sends bursts of 1–16 frames with random gaps. UART and I²C traffic occur at the same time | No missed edge and no FIFO overflow. The p99 latency is in the documented limit |
 | **Workload B: collisions** | Four events occur in one clock window. An SPI frame starts, UART transmits, an I²C Target stretches the clock, and a Thread or Lane waits for an edge | No Thread or Lane stops. Report the maximum number of protocols that pass together |
 | **Workload C: faults** | See the list below | The design obeys the specification or recovers after a reset. It never stops permanently |
-| **Workload D: tick-to-trade and relay** | ITCH messages through SPI, orders through UART ([market-engine.md](market-engine.md#5-workload-d-tick-to-trade-and-relay)) | Each order and each recovered message is correct |
-| **Workload H: closed trading loop** | The exchange accepts, rejects and fills the orders ([market-engine.md](market-engine.md#6-workload-h-closed-trading-loop)) | Each scenario has its specified result |
+| **Workload D: tick-to-trade and relay** | ITCH messages through SPI, orders through UART ([market-engine.md](../emulator/market-engine.md#5-workload-d-tick-to-trade-and-relay)) | Each order and each recovered message is correct |
+| **Workload H: closed trading loop** | The exchange accepts, rejects and fills the orders ([market-engine.md](../emulator/market-engine.md#6-workload-h-closed-trading-loop)) | Each scenario has its specified result |
 | **Workload I: replay** | One recorded input on all versions of the chip | No difference at the pins |
 | **Workload J: observability** | One Thread monitors the pins of the other Programs | All events are in the report. The other pin traces do not change |
 
