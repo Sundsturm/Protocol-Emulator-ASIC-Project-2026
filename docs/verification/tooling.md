@@ -202,7 +202,7 @@ Stop each trial at the time limit. Each trial has a GitHub sub-issue of #1. The 
 | FuseSoC | #10 | 1 h | Does `fusesoc run` start cocotb in the image? | cocotb Makefiles | **Pass with a workaround** |
 | TSE Judges | #12 | 2 h | Do the Judges operate on Loom pin traces without changes? | Our own small checkers | Open |
 | Covergroups | #8 | 2 h | Do bound covergroups compile with Loom, and are they in the `.info` file? | cocotb-coverage in the testplan report | Open |
-| Dashboard | #13 | 2 h | Do testplanner and info-process operate on our first results? | `genhtml` | Open |
+| Dashboard | #13 | 2 h | Do testplanner and info-process operate on our first results? | `genhtml` | **Pass with a workaround** |
 | pioemu | #14 | 2 h | Does pioemu run the official UART and SPI programs? | Manual results until a Pico is available | **Pass with a workaround** |
 | PRU simulator | #16 | 1 h | Done on Windows only. It runs a poll loop and does not include the input delay ([evidence](../evidence/README.md#ti-pru-reaction)). Does it also run in the IIC-OSIC-TOOLS container? | Run it on Windows and copy the results | Open |
 | `order-matching` | #17 | 1 h | Does it give an event for each accept, fill and cancel, with a constant result for each seed? | Our own small matching code | **Pass with a workaround** |
@@ -289,6 +289,17 @@ pioemu at `df98f77f0a` runs the official SPI program without a change. It runs t
 - **Workaround:** use the patch in `trial.py` (`optional_side_set_patch`) until PR #192 is merged. Then change the pin in `requirements.in`.
 - **Other limits** (pioemu README): it has no `IRQ` instruction and no IN pin base (IN pins start at GPIO 0). It runs one State Machine, not a PIO block. Thus pioemu can check one Lane, but it cannot check the Lane pair model. This agrees with the [size estimate](#our-own-code) for our own PIO Lane pair model.
 - **Notes:** pioemu gives one state for each instruction, not for each clock. A delay adds clocks to `state.clock`. To get pins for each clock, repeat each value for the clocks of its instruction. The function for `input_source` must have type hints, or pioemu calls it with the clock number.
+
+#### Dashboard (#13): Pass with a workaround
+
+testplanner, info-process and Coverview operate on the results of the pyuvm bench. cocotb 2.x needs a small change to its results for testplanner.
+
+- **Files:** [`trials/dashboard/`](../evidence/trials/dashboard/). [`run.sh`](../evidence/trials/dashboard/run.sh) does all steps. [`testplan.hjson`](../evidence/trials/dashboard/testplan.hjson) has two testpoints: `sum` with the pyuvm test, and `reset` without a test.
+- **Testplan report:** testpoint `sum` shows AdderTest with 1 of 1 runs passing. Testpoint `reset` shows "No Tests Implemented". The implementation progress is 50 %.
+- **Coverage:** upstream Verilator 5.052 is sufficient. i3c-core uses a fork of Verilator from antmicro for condition coverage. We do not need it for line, branch and toggle coverage. Coverview shows line 1 of 1, branch 7 of 7 and toggle 57 of 58, with the branch and the commit.
+- **Workaround 1:** cocotb 2.x writes the simulation time as `<property>` elements. `cocotbxml-to-hjson` at `4c190dd` reads the cocotb 1.x attribute `sim_time_ns`, and stops with `KeyError: 'sim_time_ns'`. [`cocotb2_xml_fix.py`](../evidence/trials/dashboard/cocotb2_xml_fix.py) adds the attribute.
+- **Workaround 2:** testplanner writes the results page only if `-osum` is also given. Without `-osum`, the page has 0 bytes and the exit code is 0.
+- **Notes:** in the file map (`--testplan-file-map`), `source` and `cocotb_xml` are regular expressions for the full path, not globs. Give `-i` to `cocotbxml-to-hjson` as an absolute path. `info-process pack` needs `--config`, and each `.info` name must be `coverage_<type>_<dataset>.info`. `embed.py` of Coverview changes `dist/index.html`, so run it on a copy.
 
 ## Reference requests
 

@@ -17,3 +17,4 @@ Do these steps first:
 | [order_matching](order_matching/) | #17 | `python trial.py` |
 | [wavedrom](wavedrom/) | #19 | `python trial.py` |
 | [pioemu](pioemu/) | #14 | `./fetch.sh && python trial.py` |
+| [dashboard](dashboard/) | #13 | `./run.sh` |

@@ -1,0 +1,19 @@
+// Testplan for the dashboard trial (#13). The format is the OpenTitan testplan format.
+{
+  name: adder
+  testpoints: [
+    {
+      name: sum
+      desc: '''The registered sum is a + b for random inputs.
+            The Scoreboard compares each sum with the inputs that the Monitor read.'''
+      stage: L1
+      tests: ["AdderTest"]
+    }
+    {
+      name: reset
+      desc: "After reset, valid_out is 0. No test yet: the report must show this testpoint as not implemented."
+      stage: L1
+      tests: []
+    }
+  ]
+}
