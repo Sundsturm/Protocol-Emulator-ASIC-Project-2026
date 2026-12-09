@@ -13,3 +13,4 @@ Do these steps first:
 | [pyuvm](pyuvm/) | #7 | `python run.py` |
 | [pyvsc](pyvsc/) | #9 | `python run.py` |
 | [fusesoc](fusesoc/) | #10 | `./run.sh` |
+| [allure](allure/) | #11 | `./run.sh` |

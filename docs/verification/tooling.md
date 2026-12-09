@@ -197,7 +197,7 @@ Stop each trial at the time limit. Each trial has a GitHub sub-issue of #1. The 
 
 | Trial | Issue | Limit | Question | Alternative | Result |
 |---|---|---|---|---|---|
-| Allure | #11 | 1 h | Can Allure read the cocotb results? | JUnit files and a simple HTML table | Open |
+| Allure | #11 | 1 h | Can Allure read the cocotb results? | JUnit files and a simple HTML table | **Pass with a workaround** |
 | PyVSC | #9 | 1 h | Does PyVSC operate with cocotb 2.1? | cocotb-coverage 2.0 and Python `random` | **Pass** |
 | FuseSoC | #10 | 1 h | Does `fusesoc run` start cocotb in the image? | cocotb Makefiles | **Pass with a workaround** |
 | TSE Judges | #12 | 2 h | Do the Judges operate on Loom pin traces without changes? | Our own small checkers | Open |
@@ -249,6 +249,16 @@ FuseSoC 2.4.7 starts the pyuvm bench in Icarus and in Verilator. Set `GPI_USERS`
 - **Workaround:** edalize 0.6.8 sets `LIBPYTHON_LOC`, but not `GPI_USERS`. cocotb 2.x needs `GPI_USERS`. Without it, the simulation stops with `No GPI_USERS specified`. `run.sh` sets `GPI_USERS="$(cocotb-config --libpython);$(cocotb-config --pygpi-entry-point)"`.
 - **Notes:** for Icarus, set `iverilog_options: ["-g2012"]`. Without it, Icarus does not read SystemVerilog. The cocotb test module must be in `PYTHONPATH`.
 - **Problem found:** the image sets `PYTHONPATH`. Thus the image packages hid the packages of `.venv`, for example pyvcd 0.4.2 and not 0.5.2. `scripts/setup_venv.sh` now puts `.venv` first, and `scripts/check_tools.sh` checks the location of each locked package.
+
+#### Allure (#11): Pass with a workaround
+
+Allure 2.46.2 reads the cocotb `results.xml` files without a plugin, because they are JUnit files. Add the simulator name to each result first.
+
+- **Files:** [`trials/allure/`](../evidence/trials/allure/). [`run.sh`](../evidence/trials/allure/run.sh) runs the pyuvm trial and makes a report.
+- **Result:** we gave Allure three results: the pyuvm test in Icarus, in Verilator, and in the copy with an added error. The report shows 2 passed and 1 failed test, with the message `199+221: expected 420, got 421`. After two runs, the history trend shows two points.
+- **Workaround:** cocotb gives the same name to the test in each simulator. Allure then shows three equal names, `test_adder.AdderTest`. [`tag_results.py`](../evidence/trials/allure/tag_results.py) writes the simulator name into the suite and the class name. The report then has one suite for each simulator.
+- **Limit:** Allure gives no `historyId` to JUnit results. The report thus shows the trend of the full run, but no history for each test. If we need the history of each test, use `allure-pytest` or write Allure JSON results.
+- **Notes:** Allure needs Java. It uses approximately 1 GB of memory, so do not run it during a large build.
 
 ## Reference requests
 
