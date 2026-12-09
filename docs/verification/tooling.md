@@ -41,7 +41,7 @@ The two lock files contain the exact versions. This table gives the main version
 |---|---|---|---|
 | cocotb | 2.1.0 | Image, venv | Testbench. `test/requirements.txt` also uses 2.1.0 |
 | pyuvm | #7 | 5.0.0 | Image, venv | Base of each [bench](organization.md#1-parts-of-a-bench) | Open |
-| Verilator | 5.052 | Image | **Primary simulator**, FST waveforms, code coverage, covergroups |
+| Verilator | 5.052 | Image | **Primary simulator**, VCD waveforms, code coverage, covergroups. FST does not build in the image, because `lz4.h` is missing |
 | Icarus Verilog | 14.0 (devel) | Image | Gate-level simulation with SDF, determinism check |
 | Yosys with slang | 0.69, slang 11.0 | Image | Area, SystemVerilog input |
 | SymbiYosys, eqy, mcy | 0.69 | Image | Formal proofs, equivalence, mutation |
@@ -70,7 +70,7 @@ The two lock files contain the exact versions. This table gives the main version
 | itch-book | 0.2.1 | venv (MIT) | Reference order book |
 | pioemu | #14 | `df98f77f0a` | venv (Apache-2.0) | Check of the PIO Lane model. The pip name is `rp2040-pio-emulator` | Open |
 | pioasm | 2.3.1 | Local, pico-sdk-tools (BSD-3) | Assembler for PIO Lane Programs |
-| pio_check | `7089bdd` | `MarcosAsh/protocol-emulator`, `pio/` (Apache-2.0) | Static timing of PIO Programs. It needs OxCaml 5.2.0+ox. `setup_tools.sh` installs OxCaml with opam 2.6.1 and rsync 3.4.1 |
+| pio_check | `7089bdd` | `MarcosAsh/protocol-emulator`, `pio/` (Apache-2.0) | Static timing of PIO Programs. Not installed: it needs OxCaml 5.2.0+ox, and we do not need it now (Dec 9). The OxCaml build stops with "out of memory" in a WSL with 7.6 GB |
 | pico-examples | `0d62f75baf` | `raspberrypi/pico-examples` (BSD-3) | Official PIO programs |
 | rp2040js | `a4068f7b65` | `wokwi/rp2040js` (MIT) | Check of PIO results. It is not cycle-accurate |
 | pru-simulator | `e9dc9b8a67` | `TexasInstruments/pru-simulator` (BSD-3) | [PRU benchmark](golden-model/golden-model.md#10-ti-pru-benchmark) |

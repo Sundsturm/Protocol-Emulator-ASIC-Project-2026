@@ -14,7 +14,6 @@ LOCK="$ROOT/test/verif/tools.lock"
 IMAGE="hpretl/iic-osic-tools:2026.09"
 
 export PATH="$TOOLS_PREFIX/bin:$PATH"
-export OPAMROOT="$TOOLS_PREFIX/opt/opam"
 [[ -f "$ROOT/.venv/bin/activate" ]] || { echo "error: .venv is missing. Run scripts/setup_venv.sh first." >&2; exit 1; }
 # shellcheck disable=SC1091
 source "$ROOT/.venv/bin/activate"
@@ -89,9 +88,6 @@ version pioasm             local  pioasm --version
 version sigrok-cli         local  sigrok-cli --version
 version node               local  node --version
 version npm                local  npm --version
-version opam               local  opam --version
-version rsync              local  rsync --version
-version oxcaml             local  opam exec --switch oxcaml -- ocamlfind ocamlopt -version
 version coverview          local  git -C "$TOOLS_PREFIX/opt/coverview" rev-parse HEAD
 printf '%-24s %-8s %s\n' "sigrok-cli.appimage" "sha256" "$(sha "$TOOLS_PREFIX/downloads/sigrok-cli.appimage")" >> "$OUT"
 [[ -f "$TOOLS_PREFIX/opt/coverview/dist/index.html" ]] || { echo "FAIL  coverview build (dist/index.html)" >&2; FAILED=1; }

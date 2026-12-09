@@ -28,8 +28,6 @@ pioasm                   local    pioasm version: 2.3.1
 sigrok-cli               local    sigrok-cli 0.8.0-git-5df4311
 node                     local    v26.14.0
 npm                      local    11.21.3
-opam                     local    2.6.1
-oxcaml                   local    MISSING
 coverview                local    e02e77f9d8db5b69df3b02c9e154217bb03ff339
 sigrok-cli.appimage      sha256   e51d0fb7e2b9f8e57bf56e0d3aaba140c816c4810632587da39255cdd9ed2e01
 fusesoc                  venv     2.4.7

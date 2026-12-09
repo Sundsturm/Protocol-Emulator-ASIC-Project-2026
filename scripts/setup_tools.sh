@@ -21,10 +21,6 @@ DL="$TOOLS_PREFIX/downloads"
 SVLINT_VERSION=v0.9.5
 EBMC_VERSION=6.2
 ALLURE_VERSION=2.46.2
-OPAM_VERSION=2.6.1
-OXCAML_SWITCH=5.2.0+ox
-RSYNC_VERSION=3.4.1
-RSYNC_SHA256=2924bcb3a1ed8b551fc101f740b9f0fe0a202b115027647cf69850d65fd88c52
 PICO_SDK_TOOLS_VERSION=2.3.1
 PICO_SDK_TOOLS_TAG=v2.3.1-0
 NODE_VERSION=v26.14.0
@@ -95,43 +91,11 @@ install_coverview() {
     (cd "$OPT/coverview" && npm ci --no-audit --no-fund && npm run build)
 }
 
-install_opam() {
-    fetch "https://github.com/ocaml/opam/releases/download/$OPAM_VERSION/opam-$OPAM_VERSION-x86_64-linux" opam
-    install -m 755 "$DL/opam" "$BIN/opam"
-}
+# OxCaml (for pio_check of MarcosAsh) is not installed. We decided on Dec 9
+# that we do not need it now. The build also stops with "out of memory" in a
+# WSL with 7.6 GB. The install steps are in the git history (commit 8300cee).
 
-install_rsync() {
-    # OxCaml needs rsync. The image does not have it, and apt needs root.
-    # opam looks for rsync in dpkg, so install_oxcaml uses --no-depexts.
-    fetch "https://download.samba.org/pub/rsync/src/rsync-$RSYNC_VERSION.tar.gz" rsync.tar.gz
-    echo "$RSYNC_SHA256  $DL/rsync.tar.gz" | sha256sum -c -
-    rm -rf "$DL/rsync-$RSYNC_VERSION" && tar -xzf "$DL/rsync.tar.gz" -C "$DL"
-    (cd "$DL/rsync-$RSYNC_VERSION" \
-        && ./configure -q --prefix="$OPT/rsync" --disable-xxhash --disable-zstd \
-             --disable-lz4 --disable-openssl --disable-md2man \
-        && make -j"$(nproc)" && make install) >/dev/null
-    ln -sfn "$OPT/rsync/bin/rsync" "$BIN/rsync"
-}
-
-install_oxcaml() {
-    # pio_check (MarcosAsh/protocol-emulator at 7089bdd) needs OxCaml 5.2.0+ox and
-    # the Jane Street preview packages. This step takes a long time.
-    [[ -x "$BIN/opam" ]] || install_opam
-    [[ -x "$BIN/rsync" ]] || install_rsync
-    export OPAMROOT="$OPT/opam"
-    # Each ocamlopt process of the OxCaml build uses approximately 2.5 GB.
-    # With 7 GB in WSL, more than 2 jobs stop the container (out of memory).
-    export OPAMJOBS="${OPAMJOBS:-2}"
-    [[ -d "$OPAMROOT" ]] || opam init --bare --disable-sandboxing -n -y
-    if ! opam switch list -s | grep -qx oxcaml; then
-        opam switch create oxcaml --empty -y
-        opam repo add -y --switch oxcaml ox git+https://github.com/oxcaml/opam-repository.git
-    fi
-    opam install -y --no-depexts --switch oxcaml "ocaml-variants.$OXCAML_SWITCH"
-    opam install -y --no-depexts --switch oxcaml dune ocamlfind core core_unix hardcaml ppx_jane
-}
-
-ALL=(svlint ebmc allure pioasm sigrok node coverview opam rsync oxcaml)
+ALL=(svlint ebmc allure pioasm sigrok node coverview)
 for t in "${@:-${ALL[@]}}"; do
     echo "=== $t"
     "install_$t"
