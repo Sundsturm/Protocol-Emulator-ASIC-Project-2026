@@ -18,3 +18,4 @@ Do these steps first:
 | [wavedrom](wavedrom/) | #19 | `python trial.py` |
 | [pioemu](pioemu/) | #14 | `./fetch.sh && python trial.py` |
 | [dashboard](dashboard/) | #13 | `./run.sh` |
+| [pru](pru/) | #16 | `./run.sh` |

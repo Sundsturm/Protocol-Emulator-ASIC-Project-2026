@@ -204,7 +204,7 @@ Stop each trial at the time limit. Each trial has a GitHub sub-issue of #1. The 
 | Covergroups | #8 | 2 h | Do bound covergroups compile with Loom, and are they in the `.info` file? | cocotb-coverage in the testplan report | Open |
 | Dashboard | #13 | 2 h | Do testplanner and info-process operate on our first results? | `genhtml` | **Pass with a workaround** |
 | pioemu | #14 | 2 h | Does pioemu run the official UART and SPI programs? | Manual results until a Pico is available | **Pass with a workaround** |
-| PRU simulator | #16 | 1 h | Done on Windows only. It runs a poll loop and does not include the input delay ([evidence](../evidence/README.md#ti-pru-reaction)). Does it also run in the IIC-OSIC-TOOLS container? | Run it on Windows and copy the results | Open |
+| PRU simulator | #16 | 1 h | It runs a poll loop and does not include the input delay ([evidence](../evidence/README.md#ti-pru-reaction)). Does it also run in the IIC-OSIC-TOOLS container? | Run it on Windows and copy the results | **Pass** |
 | `order-matching` | #17 | 1 h | Does it give an event for each accept, fill and cancel, with a constant result for each seed? | Our own small matching code | **Pass with a workaround** |
 | Emulator speed | #18 | 2 h | How many clocks each second does the Model engine show through WebSocket? | Send only changed values, and update the screen 20 times each second | Open |
 | WaveDrom | #19 | 1 h | Does it draw a result row with 20 clocks and 10 signals clearly? | Our own small SVG script | **Pass** |
@@ -300,6 +300,15 @@ testplanner, info-process and Coverview operate on the results of the pyuvm benc
 - **Workaround 1:** cocotb 2.x writes the simulation time as `<property>` elements. `cocotbxml-to-hjson` at `4c190dd` reads the cocotb 1.x attribute `sim_time_ns`, and stops with `KeyError: 'sim_time_ns'`. [`cocotb2_xml_fix.py`](../evidence/trials/dashboard/cocotb2_xml_fix.py) adds the attribute.
 - **Workaround 2:** testplanner writes the results page only if `-osum` is also given. Without `-osum`, the page has 0 bytes and the exit code is 0.
 - **Notes:** in the file map (`--testplan-file-map`), `source` and `cocotb_xml` are regular expressions for the full path, not globs. Give `-i` to `cocotbxml-to-hjson` as an absolute path. `info-process pack` needs `--config`, and each `.info` name must be `coverage_<type>_<dataset>.info`. `embed.py` of Coverview changes `dist/index.html`, so run it on a copy.
+
+#### PRU simulator (#16): Pass
+
+The TI PRU simulator at `e9dc9b8` runs in the container with Python 3.12.3. It gives the same results as on Windows.
+
+- **Files:** [`trials/pru/run.sh`](../evidence/trials/pru/run.sh). It gets the simulator into `out/` and runs [`pru_reaction.py`](../evidence/pru_reaction.py).
+- **Result:** `WBS`, then `SET`: 2 to 2 clocks. `QBBC` poll loop, then `SET`: 2 to 2 clocks. Poll loop with 8 `ADD` instructions: 2 to 10 clocks. These are the values of the [TI PRU reaction](../evidence/README.md#ti-pru-reaction) table.
+- **Upstream tests:** 3103 pass and 2 are expected failures (xfail). 18 fail and 11 have collection errors. All 29 stop with `No module named 'fastapi'`: they are tests of the web UI and the MCP server.
+- **Note:** the simulator core needs only the Python standard library. Do not add fastapi and mcp to our venv, because we do not use the web UI.
 
 #### Blocked trials
 
