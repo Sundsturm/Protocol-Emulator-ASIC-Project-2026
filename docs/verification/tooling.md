@@ -203,7 +203,7 @@ Stop each trial at the time limit. Each trial has a GitHub sub-issue of #1. The 
 | TSE Judges | #12 | 2 h | Do the Judges operate on Loom pin traces without changes? | Our own small checkers | Open |
 | Covergroups | #8 | 2 h | Do bound covergroups compile with Loom, and are they in the `.info` file? | cocotb-coverage in the testplan report | Open |
 | Dashboard | #13 | 2 h | Do testplanner and info-process operate on our first results? | `genhtml` | Open |
-| pioemu | #14 | 2 h | Does pioemu run the official UART and SPI programs? | Manual results until a Pico is available | Open |
+| pioemu | #14 | 2 h | Does pioemu run the official UART and SPI programs? | Manual results until a Pico is available | **Pass with a workaround** |
 | PRU simulator | #16 | 1 h | Done on Windows only. It runs a poll loop and does not include the input delay ([evidence](../evidence/README.md#ti-pru-reaction)). Does it also run in the IIC-OSIC-TOOLS container? | Run it on Windows and copy the results | Open |
 | `order-matching` | #17 | 1 h | Does it give an event for each accept, fill and cancel, with a constant result for each seed? | Our own small matching code | **Pass with a workaround** |
 | Emulator speed | #18 | 2 h | How many clocks each second does the Model engine show through WebSocket? | Send only changed values, and update the screen 20 times each second | Open |
@@ -278,6 +278,17 @@ The pip package wavedrom 2.0.3.post3 draws a result row with 20 clocks and 10 si
 - **Script:** [`trials/wavedrom/trial.py`](../evidence/trials/wavedrom/trial.py). It draws an example row: a Host FIFO push, a PIO Lane that sends the UART byte 0x55, and a pin and a Shared Flag. It writes `out/result_row.svg`.
 - **Result:** the clock numbers are on the top. Each bus value is easy to read. The three signal groups (Host, Lane 0, Pins) have labels. The width is approximately 940 pixels with `hscale: 1`.
 - **Notes:** each `wave` string must have exactly one character for each clock. The script checks this length, because WaveDrom does not give an error for a short string. Make each SVG from the result table with a script. Do not write the JSON by hand.
+
+#### pioemu (#14): Pass with a workaround
+
+pioemu at `df98f77f0a` runs the official SPI program without a change. It runs the official UART program only with a patch for the optional side-set.
+
+- **Script:** [`trials/pioemu/`](../evidence/trials/pioemu/). `fetch.sh` gets `uart_tx.pio` and `spi.pio` from pico-examples at `0d62f75baf`. pioasm 2.3.1 assembles them. `trial.py` decodes the pins.
+- **SPI (`spi_cpha0`):** correct. MOSI sends 0xA5 and 0x3C at the rising edges of SCK. With MISO connected to MOSI, the RX FIFO receives 0xA5 and 0x3C. One bit takes 4 clocks.
+- **UART (`uart_tx`):** wrong without a patch. The output is 0x00 and 0x00, not 0x55 and 0xA3. The program uses `.side_set 1 opt`. pioemu always applies the side-set field, also when its enable bit is 0. Thus each `out pins, 1` is followed by side-set 0 on the same pin. With a 6-line patch that applies side-set only when the enable bit is 1, the output is correct: 0x55 and 0xA3, each with a stop bit. This is upstream issue NathanY3G/rp2040-pio-emulator#194. The fix is in PR #192, which is not merged.
+- **Workaround:** use the patch in `trial.py` (`optional_side_set_patch`) until PR #192 is merged. Then change the pin in `requirements.in`.
+- **Other limits** (pioemu README): it has no `IRQ` instruction and no IN pin base (IN pins start at GPIO 0). It runs one State Machine, not a PIO block. Thus pioemu can check one Lane, but it cannot check the Lane pair model. This agrees with the [size estimate](#our-own-code) for our own PIO Lane pair model.
+- **Notes:** pioemu gives one state for each instruction, not for each clock. A delay adds clocks to `state.clock`. To get pins for each clock, repeat each value for the clocks of its instruction. The function for `input_source` must have type hints, or pioemu calls it with the clock number.
 
 ## Reference requests
 
