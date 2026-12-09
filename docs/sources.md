@@ -198,7 +198,7 @@ Do not use the power connections of MarcosAsh or Rishadd. Their CI files show [p
 
 **Work that is not done**
 
-- `README.md` and `info.yaml` are still templates. They name no author and no source.
+- `README.md` is still a template. `info.yaml` has a title, an author and a description (Dec 9), but `top_module` and `source_files` are still the template values.
 
 ## 9. Versions
 

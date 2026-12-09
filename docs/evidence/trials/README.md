@@ -22,3 +22,4 @@ Do these steps first:
 | [surfer](surfer/) | #20 | `./run.sh` |
 | [loom](loom/) | #12 | `./judges.sh` |
 | [covergroups](covergroups/) | #8 | `./run.sh` |
+| [sdf](sdf/) | #15 | `./run.sh` |

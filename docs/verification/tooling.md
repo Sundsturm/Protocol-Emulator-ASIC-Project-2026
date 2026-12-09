@@ -210,7 +210,7 @@ Stop each trial at the time limit. Each trial has a GitHub sub-issue of #1. The 
 | WaveDrom | #19 | 1 h | Does it draw a result row with 20 clocks and 10 signals clearly? | Our own small SVG script | **Pass** |
 | Surfer transactions | #20 | 2 h | Can Surfer show text from our Monitors adjacent to the pins? Which file format is necessary? | Text signals in an additional VCD file | **Pass** |
 | pyuvm | #7 | 2 h | Does one small bench operate with cocotb 2.1 in Verilator and Icarus? | Our own base classes with the same part names | **Pass** |
-| Icarus SDF | #15 | 2 h | Which SDF parts does Icarus ignore? | Give the limit with the results | Open |
+| Icarus SDF | #15 | 2 h | Which SDF parts does Icarus ignore? | Give the limit with the results | **Pass with a workaround** |
 
 ### Trial results
 
@@ -351,13 +351,31 @@ Bound covergroups compile with Loom in Verilator 5.052, and their bins are in th
 - **Workaround:** bind each covergroup to a module with one instance. For the FIFOs of each Thread, bind to the parent and read each FIFO by its path, or use cocotb-coverage.
 - **Notes:** in the `.info` file, the `DA` count of a covergroup line is the largest bin, not the sum. Verilator names the automatic bins `auto_<value>`.
 
+#### Icarus SDF (#15): Pass with a workaround
+
+Icarus 14.0 (devel) applies the delays of an SDF file, but it ignores all timing checks. It needs three settings and a changed copy of the IHP cell models.
+
+- **Files:** [`trials/sdf/`](../evidence/trials/sdf/). [`run.sh`](../evidence/trials/sdf/run.sh) downloads the `tt_submission` artifact of the last green `gds.yaml` run. The artifact has the netlist and the SPEF, but no SDF, so OpenSTA writes the SDF. Part A uses the CI netlist of `tt_um_example` (an 8-bit adder, no flip-flops). Part B uses the registered adder of the pyuvm trial, mapped to `sg13cmos5l` cells by Yosys, for the timing checks.
+- **Result:**
+
+| SDF part | Icarus | Evidence |
+|---|---|---|
+| `IOPATH`, also with `COND` | Used | Part A: carry path 0.786 ns (OpenSTA: 0.790 ns). Part B: clock to Q 0.140 ns (SDF: 0.143 ns). Without SDF: 0 ns |
+| `INTERCONNECT` | Used, only with `-ginterconnect` | 16 errors in part A: entries from the tie cell `L_LO` to the constant `uio_out` pins. 18 errors in part B: entries from ports `a` and `b` to cell pins `A` and `B`. The same port to pin `A1` is used. The values are 0 in these entries |
+| `TIMINGCHECK` (`SETUP`, `HOLD`, `RECOVERY`, `REMOVAL`, `WIDTH`) | Ignored: "TIMINGCHECK not supported" | Part B: input `a` changes 0.05 ns before the clock edge (setup 0.12 ns). There is no X and no message |
+| `$setuphold`, `$recrem`, `$width` in the cell models | Ignored: "Timing checks are not supported" | 108 warnings at compile time. The delayed signals become copies of the original signals |
+| Triples `(min::max)` without a typical value | Not used with the default `-Ttyp` | Compile with `-Tmax` or `-Tmin` |
+
+- **Workaround:** compile with `-gspecify -ginterconnect -Tmax`. Use a copy of `sg13cmos5l_stdcell.v` without the 68 `ifnone` edge paths ([`strip_ifnone.awk`](../evidence/trials/sdf/strip_ifnone.awk)), because Icarus stops with "sorry: ifnone with an edge-sensitive path is not supported".
+- **Limit for our results:** a gate-level run in Icarus checks delays, but not setup, hold or pulse width. OpenSTA checks these. Write this limit with each gate-level result.
+- **Notes:** the PDK in the image (`c271a7e`) has the same typical liberty file as the CI PDK (`e73adb4`). The GDS workflow on GitHub stopped before Dec 9, because `info.yaml` had no title, author or description.
+
 #### Blocked trials
 
 These trials stay open. Each one needs a file or a block that is not available on Dec 9.
 
 | Trial | Issue | Necessary first |
 |---|---|---|
-| Icarus SDF | #15 | A gate-level netlist and an SDF file. LibreLane 3.1.0.dev3 in the image is older than Tiny Tapeout needs ([question 54](../open-questions.md)). Use the files of a GitHub Actions run of `gds.yaml` |
 | Emulator speed | #18 | The Model engine of the [Emulator](../emulator/emulator.md). It does not exist yet |
 
 ## Reference requests
