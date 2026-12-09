@@ -1,0 +1,4 @@
+# Loom firmware i2c_master, test_write_then_random_read_back, fast mode (390.6 kHz).
+# Key format of TSE specs/judge/i2c_target.expect.
+S 50W A 10 A 11 A 22 A P
+S 50W A 10 A Sr 50R A 11 A 22 N P

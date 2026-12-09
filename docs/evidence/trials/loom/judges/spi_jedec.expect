@@ -1,0 +1,6 @@
+# Loom firmware spi_master, test_reads_the_jedec_id_in_mode_0. Key format of TSE
+# specs/judge/spi_jedec.expect. Line 1: CS_n is 0 from reset until the program
+# sets it to 1 (Loom FW-6), an empty selection. The Loom test also checks it.
+# The Loom flash model drives MISO to FF during the opcode, then answers EF 40 16.
+mosi= miso=
+mosi=9F,00,00,00 miso=FF,EF,40,16

@@ -20,3 +20,4 @@ Do these steps first:
 | [dashboard](dashboard/) | #13 | `./run.sh` |
 | [pru](pru/) | #16 | `./run.sh` |
 | [surfer](surfer/) | #20 | `./run.sh` |
+| [loom](loom/) | #12 | `./judges.sh` |

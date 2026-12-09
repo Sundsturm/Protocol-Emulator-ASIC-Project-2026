@@ -200,7 +200,7 @@ Stop each trial at the time limit. Each trial has a GitHub sub-issue of #1. The 
 | Allure | #11 | 1 h | Can Allure read the cocotb results? | JUnit files and a simple HTML table | **Pass with a workaround** |
 | PyVSC | #9 | 1 h | Does PyVSC operate with cocotb 2.1? | cocotb-coverage 2.0 and Python `random` | **Pass** |
 | FuseSoC | #10 | 1 h | Does `fusesoc run` start cocotb in the image? | cocotb Makefiles | **Pass with a workaround** |
-| TSE Judges | #12 | 2 h | Do the Judges operate on Loom pin traces without changes? | Our own small checkers | Open |
+| TSE Judges | #12 | 2 h | Do the Judges operate on Loom pin traces without changes? | Our own small checkers | **Pass** |
 | Covergroups | #8 | 2 h | Do bound covergroups compile with Loom, and are they in the `.info` file? | cocotb-coverage in the testplan report | Open |
 | Dashboard | #13 | 2 h | Do testplanner and info-process operate on our first results? | `genhtml` | **Pass with a workaround** |
 | pioemu | #14 | 2 h | Does pioemu run the official UART and SPI programs? | Manual results until a Pico is available | **Pass with a workaround** |
@@ -321,6 +321,26 @@ Surfer 0.7.0 shows the text of a Monitor adjacent to the pins, in the same wave 
 - **Image problem:** `--trace-fst` of Verilator 5.052 does not build in the 2026.09 image, because `lz4.h` is not installed. Use `--trace` (VCD). cocotb `waves=True` adds `--trace`.
 - **Notes:** the command file must use the scope name of the VCD (`text_tb`, not `TOP.text_tb`). Surfer sorts the variables by name, so `item_focus a` selects `mon_text`. `shot.sh` starts Xvfb, so other windows do not cover Surfer in the screenshot.
 
+#### TSE Judges (#12): Pass
+
+The TSE Judges at `97104e6` operate on Loom pin traces without changes. Each case needs only a manifest line: the pin names (`--map`), the rate and, if necessary, a start time (`--from`).
+
+- **Files:** [`trials/loom/`](../evidence/trials/loom/). [`fetch.sh`](../evidence/trials/loom/fetch.sh) gets Loom `bd6dc4d` and TSE `97104e6` into `out/`. [`judges.sh`](../evidence/trials/loom/judges.sh) runs three Loom firmware tests in Icarus with `WAVES=1`, then the Judges. The cases are in [`judges/manifest.txt`](../evidence/trials/loom/judges/manifest.txt).
+- **Result:**
+
+| Case | Loom test | Judge | Frames | Result |
+|---|---|---|---:|---|
+| UART TX, 1.5625 Mbaud | `test_uart_tx_sends_a_host_pushed_string` | `uart` | 14 ("Hello, Loom!\r\n") | Pass |
+| SPI controller, mode 0 | `test_reads_the_jedec_id_in_mode_0` | `spi` | 2 (empty selection, then `9F` with ID `EF 40 16`) | Pass |
+| I²C controller, 390.6 kHz | `test_write_then_random_read_back` | `i2c` | 2 (write, then read with a repeated start) | Pass |
+
+- **Finding:** Loom pins are 0 after reset. OUT0 (UART TX) stays 0 until the firmware sets it to 1 at 232 µs, after the host port loads the program. A UART receiver sees a break. The SPI CS_n also makes an empty selection. Loom calls this FW-6. [`judges/reset.txt`](../evidence/trials/loom/judges/reset.txt) judges the full UART trace and must fail. For our chip, set the reset level of each pin.
+- **Notes:**
+  - Use the full path of a pin (`tb.uo_out[0]`). The Loom trace has all signals, and `uo_out` alone is ambiguous.
+  - For I²C, map `tb.uio_in`. It is the bus level: the chip drive, or the bench drive with the pull-ups.
+  - The Loom bench leaves the I²C bus X at 0 ns, so that case starts at 1 µs.
+  - The Judges read VCD only. Icarus writes FST, so `fst2vcd` changes each file. One VCD is 24 MB to 67 MB.
+
 #### Blocked trials
 
 These trials stay open. Each one needs a file or a block that is not available on Dec 9.
@@ -328,7 +348,6 @@ These trials stay open. Each one needs a file or a block that is not available o
 | Trial | Issue | Necessary first |
 |---|---|---|
 | Covergroups | #8 | Loom in `third_party/loom` at `bd6dc4d` (PER2-19). A Verilator build of Loom needs much memory, so do not run it during a large build |
-| TSE Judges | #12 | Loom pin traces from PER2-19, and the TSE Judges at `97104e6` |
 | Icarus SDF | #15 | A gate-level netlist and an SDF file. LibreLane 3.1.0.dev3 in the image is older than Tiny Tapeout needs ([question 54](../open-questions.md)). Use the files of a GitHub Actions run of `gds.yaml` |
 | Emulator speed | #18 | The Model engine of the [Emulator](../emulator/emulator.md). It does not exist yet |
 
