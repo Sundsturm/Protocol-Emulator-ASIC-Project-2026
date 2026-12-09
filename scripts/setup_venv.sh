@@ -26,4 +26,13 @@ fi
 
 uv pip install --python "$VENV/bin/python" -r "$REQ_LOCK"
 
+# The image sets PYTHONPATH to /usr/local/lib/python3.12/dist-packages and other
+# folders. PYTHONPATH has priority over the venv, so the image packages hide the
+# locked packages. Put the venv site-packages first when the venv is activated.
+SITE="$("$VENV/bin/python" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
+MARK="# setup_venv.sh: venv site-packages first"
+if ! grep -qF "$MARK" "$VENV/bin/activate"; then
+    printf '\n%s\nexport PYTHONPATH="%s${PYTHONPATH:+:$PYTHONPATH}"\n' "$MARK" "$SITE" >> "$VENV/bin/activate"
+fi
+
 echo "Done. Run: source $VENV/bin/activate"
