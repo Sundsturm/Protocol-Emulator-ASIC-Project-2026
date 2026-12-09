@@ -21,3 +21,4 @@ Do these steps first:
 | [pru](pru/) | #16 | `./run.sh` |
 | [surfer](surfer/) | #20 | `./run.sh` |
 | [loom](loom/) | #12 | `./judges.sh` |
+| [covergroups](covergroups/) | #8 | `./run.sh` |

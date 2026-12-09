@@ -201,7 +201,7 @@ Stop each trial at the time limit. Each trial has a GitHub sub-issue of #1. The 
 | PyVSC | #9 | 1 h | Does PyVSC operate with cocotb 2.1? | cocotb-coverage 2.0 and Python `random` | **Pass** |
 | FuseSoC | #10 | 1 h | Does `fusesoc run` start cocotb in the image? | cocotb Makefiles | **Pass with a workaround** |
 | TSE Judges | #12 | 2 h | Do the Judges operate on Loom pin traces without changes? | Our own small checkers | **Pass** |
-| Covergroups | #8 | 2 h | Do bound covergroups compile with Loom, and are they in the `.info` file? | cocotb-coverage in the testplan report | Open |
+| Covergroups | #8 | 2 h | Do bound covergroups compile with Loom, and are they in the `.info` file? | cocotb-coverage in the testplan report | **Pass with a workaround** |
 | Dashboard | #13 | 2 h | Do testplanner and info-process operate on our first results? | `genhtml` | **Pass with a workaround** |
 | pioemu | #14 | 2 h | Does pioemu run the official UART and SPI programs? | Manual results until a Pico is available | **Pass with a workaround** |
 | PRU simulator | #16 | 1 h | It runs a poll loop and does not include the input delay ([evidence](../evidence/README.md#ti-pru-reaction)). Does it also run in the IIC-OSIC-TOOLS container? | Run it on Windows and copy the results | **Pass** |
@@ -341,13 +341,22 @@ The TSE Judges at `97104e6` operate on Loom pin traces without changes. Each cas
   - The Loom bench leaves the I²C bus X at 0 ns, so that case starts at 1 µs.
   - The Judges read VCD only. Icarus writes FST, so `fst2vcd` changes each file. One VCD is 24 MB to 67 MB.
 
+#### Covergroups (#8): Pass with a workaround
+
+Bound covergroups compile with Loom in Verilator 5.052, and their bins are in the `.info` file. A covergroup that is bound to a module with many instances gives wrong data.
+
+- **Files:** [`trials/covergroups/`](../evidence/trials/covergroups/). [`loom_cov.sv`](../evidence/trials/covergroups/loom_cov.sv) has two covergroups from the Loom L2-COV list, with `bind`. [`run.sh`](../evidence/trials/covergroups/run.sh) builds Loom `bd6dc4d` with `--coverage --timing`, runs the UART TX firmware test, and writes `coverage_covergroup.info`. The build takes 45 s and approximately 2 GB.
+- **core_cg (correct):** bound to `loom_core`, one instance. Instruction group (`ir[15:12]`) × thread. 1396 samples: 8 of 16 groups, thread 0 only, because the UART program uses one Thread. The `.info` file has the bins as `BRDA` records.
+- **fifo_cg (wrong):** bound to `loom_fifo`, 8 instances in a generate loop. All bins are 0, but `count` changes 14 times. With constant bins in place of `DEPTH`, `empty` has exactly 16 samples each clock, and `mid` is never hit. `option.per_instance` does not change the result.
+- **Workaround:** bind each covergroup to a module with one instance. For the FIFOs of each Thread, bind to the parent and read each FIFO by its path, or use cocotb-coverage.
+- **Notes:** in the `.info` file, the `DA` count of a covergroup line is the largest bin, not the sum. Verilator names the automatic bins `auto_<value>`.
+
 #### Blocked trials
 
 These trials stay open. Each one needs a file or a block that is not available on Dec 9.
 
 | Trial | Issue | Necessary first |
 |---|---|---|
-| Covergroups | #8 | Loom in `third_party/loom` at `bd6dc4d` (PER2-19). A Verilator build of Loom needs much memory, so do not run it during a large build |
 | Icarus SDF | #15 | A gate-level netlist and an SDF file. LibreLane 3.1.0.dev3 in the image is older than Tiny Tapeout needs ([question 54](../open-questions.md)). Use the files of a GitHub Actions run of `gds.yaml` |
 | Emulator speed | #18 | The Model engine of the [Emulator](../emulator/emulator.md). It does not exist yet |
 
