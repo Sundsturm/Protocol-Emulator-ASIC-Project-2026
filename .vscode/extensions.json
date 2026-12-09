@@ -1,6 +1,10 @@
 {
   "recommendations": [
     "mshr-h.veriloghdl",
-    "surfer-project.surfer"
+    "surfer-project.surfer",
+    "ms-python.python",
+    "chipsalliance.verible",
+    "redhat.vscode-yaml",
+    "laktak.hjson"
   ]
 }
