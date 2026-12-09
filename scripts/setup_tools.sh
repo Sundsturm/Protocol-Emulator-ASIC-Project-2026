@@ -119,6 +119,9 @@ install_oxcaml() {
     [[ -x "$BIN/opam" ]] || install_opam
     [[ -x "$BIN/rsync" ]] || install_rsync
     export OPAMROOT="$OPT/opam"
+    # Each ocamlopt process of the OxCaml build uses approximately 2.5 GB.
+    # With 7 GB in WSL, more than 2 jobs stop the container (out of memory).
+    export OPAMJOBS="${OPAMJOBS:-2}"
     [[ -d "$OPAMROOT" ]] || opam init --bare --disable-sandboxing -n -y
     if ! opam switch list -s | grep -qx oxcaml; then
         opam switch create oxcaml --empty -y
