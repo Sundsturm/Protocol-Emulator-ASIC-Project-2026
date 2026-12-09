@@ -11,3 +11,4 @@ Do these steps first:
 | Folder | Issue | Command, in the folder |
 |---|---|---|
 | [pyuvm](pyuvm/) | #7 | `python run.py` |
+| [pyvsc](pyvsc/) | #9 | `python run.py` |

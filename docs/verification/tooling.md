@@ -198,7 +198,7 @@ Stop each trial at the time limit. Each trial has a GitHub sub-issue of #1. The 
 | Trial | Issue | Limit | Question | Alternative | Result |
 |---|---|---|---|---|---|
 | Allure | #11 | 1 h | Can Allure read the cocotb results? | JUnit files and a simple HTML table | Open |
-| PyVSC | #9 | 1 h | Does PyVSC operate with cocotb 2.1? | cocotb-coverage 2.0 and Python `random` | Open |
+| PyVSC | #9 | 1 h | Does PyVSC operate with cocotb 2.1? | cocotb-coverage 2.0 and Python `random` | **Pass** |
 | FuseSoC | #10 | 1 h | Does `fusesoc run` start cocotb in the image? | cocotb Makefiles | Open |
 | TSE Judges | #12 | 2 h | Do the Judges operate on Loom pin traces without changes? | Our own small checkers | Open |
 | Covergroups | #8 | 2 h | Do bound covergroups compile with Loom, and are they in the `.info` file? | cocotb-coverage in the testplan report | Open |
@@ -231,6 +231,14 @@ pyuvm 5.0.0 operates with cocotb 2.1.0 in Verilator 5.052 and in Icarus 14.0.
 - **Result:** 50 random items with seed 1. All sums are correct in the two simulators.
 - **Negative check:** we added an error to a copy of the adder (+1 if `a[0]` and `b[0]` are 1). The Scoreboard stops the test: `199+221: expected 420, got 421`.
 - **Notes:** each DUT needs a `timescale`. Without it, Icarus uses a precision of 1 s and refuses a 10 ns clock. Build Verilator with `-j 1` while a different large job runs. The container has 7 GB of memory.
+
+#### PyVSC (#9): Pass
+
+PyVSC 1.1.0 operates with cocotb 2.1.0 in Icarus 14.0 and in Verilator 5.052.
+
+- **Test:** [`trials/pyvsc/`](../evidence/trials/pyvsc/). The DUT is the adder of the pyuvm trial. A `randobj` gives 200 items with a `dist` constraint and a sum constraint. A covergroup has two coverpoints and a cross.
+- **Result:** all 200 sums are correct. The cross coverage is 100 %. Seed 1 gives the same first item `(225, 22)` in the two simulators and in each run.
+- **Notes:** set the seed on each object with `obj.set_randstate(vsc.RandState.mkFromSeed(seed))`. PyVSC has no global seed. Write each weight of `vsc.dist` as `vsc.weight((low, high), w)`. One `randomize()` takes approximately 2 ms. For Workloads with many items, measure the time.
 
 ## Reference requests
 
