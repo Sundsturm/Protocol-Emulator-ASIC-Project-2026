@@ -69,7 +69,7 @@ A good reference has a measured area or clock value, a public document, and an a
 | 8 | Which CI jobs run for each pull request, and which run each night? | All Workloads, seeds and simulators together can use more than the free CI time. |
 | 5 | Do these tools operate as planned: cocotb with Allure, PyVSC with cocotb 2.1, TSE Judges on other designs, Icarus with SDF? | Each tool has a test and an alternative in [tooling.md](verification/tooling.md#tool-trials). |
 | 4 | What is the scope of the formal proofs? | Loom has 10 proof groups. Our time contracts are new. |
-| 36 | Do SystemVerilog covergroups in Verilator 5.054 operate with Loom? | The dashboard uses them. The alternative is cocotb-coverage. |
+| 36 | Do SystemVerilog covergroups in Verilator 5.052 operate with Loom? | The dashboard uses them. The alternative is cocotb-coverage. |
 | 27 | Who supplies an external bus model for SWD, PS/2, CAN and low-speed USB? A search on Dec 8 found none for cocotb. | We use the Loom bus models to drive the pins, and TSE Judges and sigrok to check them ([list](verification/golden-model/golden-model.md#21-references-for-each-protocol)). |
 | 55 | Which public random value and which list do we use for the [Drawn Protocols](verification/levels.md#drawn-protocols)? Publish them before the draw. | A method that we select after the draw proves nothing. |
 

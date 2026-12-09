@@ -8,42 +8,74 @@ Use this order when you select a tool:
 4. A [reference request](#reference-requests).
 5. Our own code.
 
+## Setup
+
+We use the IIC-OSIC-TOOLS image **2026.09** (`hpretl/iic-osic-tools:2026.09`). The image has no root access. Do these steps in the container:
+
+1. Run `scripts/setup_venv.sh`. This step makes `.venv` with the Python packages of `test/verif/requirements.lock`.
+2. Run `scripts/setup_tools.sh`. This step installs the other tools into `/foss/designs/.local`.
+3. Add `/foss/designs/.local/bin` to `PATH`. `/foss/designs/.bashrc` does this.
+4. Run `scripts/check_tools.sh --check`. Each tool must run, and each version must agree with `test/verif/tools.lock`.
+
+To change a version:
+
+1. Change `test/verif/requirements.in` or the version table in `scripts/setup_tools.sh`.
+2. Run `scripts/setup_venv.sh --update` or `scripts/setup_tools.sh <tool>`.
+3. Run `scripts/check_tools.sh`. This step writes `tools.lock` again.
+4. Commit the two lock files with the change.
+
+`/foss/designs` is on the host disk, so `/foss/designs/.local` stays after a rebuild of the container. Do not install tools in `~/.local`. A rebuild deletes that folder.
+
 ## Tools and versions
 
-"Image" means the IIC-OSIC-TOOLS image 2026.11. "Pin" means that we must select and record a version.
+The two lock files contain the exact versions. This table gives the main versions only.
+
+| Source | Meaning |
+|---|---|
+| Image | IIC-OSIC-TOOLS 2026.09 |
+| venv | `test/verif/requirements.lock`, installed by `scripts/setup_venv.sh` |
+| Local | `scripts/setup_tools.sh`, installed into `/foss/designs/.local` |
+| Pin | Not installed yet. Select a version and record it |
 
 | Tool | Version | Source | Use |
 |---|---|---|---|
-| cocotb | 2.1.0 | Image | Testbench |
-| pyuvm | 5.0.0 | Image | Base of each [bench](organization.md#1-parts-of-a-bench) |
-| Verilator | 5.054 | Image | **Primary simulator**, FST waveforms, code coverage, covergroups |
-| Icarus Verilog | Image | Image | Gate-level simulation with SDF, determinism check |
-| Yosys with slang | 0.71 | Image | Area, SystemVerilog input |
-| SymbiYosys, eqy, mcy | Image | Image | Formal proofs, equivalence, mutation |
-| LibreLane, OpenSTA | Image | Image | Hardening, timing corners |
-| Surfer | Image | Image | Waveforms |
-| fst2vcd | Image | GTKWave | Conversion for sigrok and vcdvcd |
-| Python | Image | Image | All scripts |
-| PyVSC | Pin | pip | Random inputs |
-| cocotb-coverage | 2.0 | pip | Alternative to PyVSC |
-| cocotbext-uart, cocotbext-i2c | Pin | pip (MIT) | Bus models |
-| cocotbext-spi | Pin | pip (MIT) | Bus model, modes 0–3 |
-| cocotbext-jtag | 0.4.0 | pip (MIT) | Bus model |
-| FuseSoC | 2.4.6 | pip | One `.core` file for each DUT |
-| pyvcd, vcdvcd | Pin | pip | Trace files |
-| WaveDrom | Pin | npm or pip | Timing diagrams |
-| testplanner | Pin a commit | `antmicro/testplanner` | Testplan report |
-| info-process | Pin a commit | `antmicro/info-process` | Coverage data for Coverview |
-| Coverview | Pin a commit | `antmicro/coverview` | Coverage dashboard |
-| Allure | Pin | CLI | Result history |
-| sigrok-cli, libsigrokdecode | Pin | Package (GPL-3, tool only) | Second observer |
-| itch-book | 0.2.1 | pip (MIT) | Reference order book |
-| pioemu | `df98f77f0a` | pip (Apache-2.0) | Check of the PIO Lane model |
-| pioasm | Pin | pico-sdk (BSD-3) | Assembler for PIO Lane Programs |
-| pio_check | `7089bdd` | `MarcosAsh/protocol-emulator`, `pio/` (Apache-2.0) | Static timing of PIO Programs. It needs OCaml 5.2 (OxCaml) |
+| cocotb | 2.1.0 | Image, venv | Testbench. `test/requirements.txt` also uses 2.1.0 |
+| pyuvm | 5.0.0 | Image, venv | Base of each [bench](organization.md#1-parts-of-a-bench) |
+| Verilator | 5.052 | Image | **Primary simulator**, FST waveforms, code coverage, covergroups |
+| Icarus Verilog | 14.0 (devel) | Image | Gate-level simulation with SDF, determinism check |
+| Yosys with slang | 0.69, slang 11.0 | Image | Area, SystemVerilog input |
+| SymbiYosys, eqy, mcy | 0.69 | Image | Formal proofs, equivalence, mutation |
+| EBMC | 6.2 | Local (BSD) | Second model checker. It reads SystemVerilog and checks the SymbiYosys proofs |
+| LibreLane | 3.1.0.dev3 | Image | Hardening. Tiny Tapeout needs 3.1.0.dev4 or later for `ihp-sg13cmos5l` ([question 54](../open-questions.md)) |
+| OpenSTA, OpenROAD | 3.1.0, 26Q3 | Image | Timing corners |
+| Surfer | 0.7.0 | Image | Waveforms |
+| GTKWave, fst2vcd | 4.0.0 (prealpha) | Image | Conversion for sigrok and vcdvcd |
+| covered | 20090802 | Image (GPL-2, tool only) | Second view of line and toggle coverage |
+| Verible | v0.0-4294 | Image | Format and lint |
+| svlint | 0.9.5 | Local (MIT) | Lint rules in CI |
+| Python | 3.12.3 | Image | All scripts |
+| PyVSC | 1.1.0 | venv | Random inputs |
+| cocotb-coverage | 2.0 | venv | Alternative to PyVSC |
+| cocotbext-uart, cocotbext-i2c | 0.1.4, 0.1.2 | venv (MIT) | Bus models |
+| cocotbext-spi | 0.6.2 | venv (MIT) | Bus model, modes 0–3 |
+| cocotbext-jtag | 0.4.0 | venv (MIT) | Bus model |
+| FuseSoC | 2.4.7 | Image, venv | One `.core` file for each DUT |
+| pyvcd, vcdvcd | 0.5.2, 2.6.0 | venv | Trace files |
+| WaveDrom | 2.0.3.post3 | venv | Timing diagrams |
+| testplanner | `4c190dd` | venv (Apache-2.0) | Testplan report |
+| info-process | `58cb48a` | venv (Apache-2.0) | Coverage data for Coverview |
+| Coverview | `e02e77f` | Local (Apache-2.0) | Coverage dashboard. Built with Node.js 26.14.0 |
+| Allure | 2.46.2 | Local (Apache-2.0) | Result history. It needs Java 17 from the image |
+| sigrok-cli, libsigrokdecode | 0.8.0-git-5df4311 | Local AppImage (GPL-3, tool only) | Second observer. sigrok has only nightly builds, so `tools.lock` records the SHA-256 |
+| itch-book | 0.2.1 | venv (MIT) | Reference order book |
+| pioemu | `df98f77f0a` | venv (Apache-2.0) | Check of the PIO Lane model. The pip name is `rp2040-pio-emulator` |
+| pioasm | 2.3.1 | Local, pico-sdk-tools (BSD-3) | Assembler for PIO Lane Programs |
+| pio_check | `7089bdd` | `MarcosAsh/protocol-emulator`, `pio/` (Apache-2.0) | Static timing of PIO Programs. It needs OxCaml 5.2.0+ox. `setup_tools.sh` installs OxCaml with opam 2.6.1 and rsync 3.4.1 |
 | pico-examples | `0d62f75baf` | `raspberrypi/pico-examples` (BSD-3) | Official PIO programs |
 | rp2040js | `a4068f7b65` | `wokwi/rp2040js` (MIT) | Check of PIO results. It is not cycle-accurate |
 | pru-simulator | `e9dc9b8a67` | `TexasInstruments/pru-simulator` (BSD-3) | [PRU benchmark](golden-model/golden-model.md#10-ti-pru-benchmark) |
+
+pio_check, pico-examples, rp2040js and pru-simulator are source copies. They go into `third_party/` (PER2-19).
 
 For coverage, run Verilator with `--coverage`. Then run `verilator_coverage --write-info --filter-type {line,branch,toggle,expr,covergroup}`.
 
@@ -172,7 +204,7 @@ Stop each trial at the time limit.
 | Covergroups | 2 h | Do bound covergroups compile with Loom, and are they in the `.info` file? | cocotb-coverage in the testplan report |
 | Dashboard | 2 h | Do testplanner and info-process operate on our first results? | `genhtml` |
 | pioemu | 2 h | Does pioemu run the official UART and SPI programs? | Manual results until a Pico is available |
-| PRU simulator | Done | It runs a poll loop. It does not include the input delay ([evidence](../evidence/README.md#ti-pru-reaction)) | — |
+| PRU simulator | 1 h | Done on Windows only. It runs a poll loop and does not include the input delay ([evidence](../evidence/README.md#ti-pru-reaction)). Does it also run in the IIC-OSIC-TOOLS container? | Run it on Windows and copy the results |
 | `order-matching` | 1 h | Does it give an event for each accept, fill and cancel, with a constant result for each seed? | Our own small matching code |
 | Emulator speed | 2 h | How many clocks each second does the Model engine show through WebSocket? | Send only changed values, and update the screen 20 times each second |
 | WaveDrom | 1 h | Does it draw a result row with 20 clocks and 10 signals clearly? | Our own small SVG script |
