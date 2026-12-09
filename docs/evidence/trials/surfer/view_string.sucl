@@ -1,0 +1,5 @@
+# Surfer commands for out/i2c_text.vcd: the pins, then the string variable.
+scope_add tb
+scope_add tb.monitor
+zoom_fit
+toggle_side_panel

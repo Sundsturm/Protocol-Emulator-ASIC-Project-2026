@@ -1,0 +1,8 @@
+# Surfer commands for out/dump.vcd. Surfer sorts the variables by name,
+# so mon_text is item "a". Show it with the ASCII format.
+scope_add text_tb
+item_focus a
+item_set_format ASCII
+item_unfocus
+zoom_fit
+toggle_side_panel

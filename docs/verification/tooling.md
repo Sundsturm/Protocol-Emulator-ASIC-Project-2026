@@ -208,7 +208,7 @@ Stop each trial at the time limit. Each trial has a GitHub sub-issue of #1. The 
 | `order-matching` | #17 | 1 h | Does it give an event for each accept, fill and cancel, with a constant result for each seed? | Our own small matching code | **Pass with a workaround** |
 | Emulator speed | #18 | 2 h | How many clocks each second does the Model engine show through WebSocket? | Send only changed values, and update the screen 20 times each second | Open |
 | WaveDrom | #19 | 1 h | Does it draw a result row with 20 clocks and 10 signals clearly? | Our own small SVG script | **Pass** |
-| Surfer transactions | #20 | 2 h | Can Surfer show text from our Monitors adjacent to the pins? Which file format is necessary? | Text signals in an additional VCD file | Open |
+| Surfer transactions | #20 | 2 h | Can Surfer show text from our Monitors adjacent to the pins? Which file format is necessary? | Text signals in an additional VCD file | **Pass** |
 | pyuvm | #7 | 2 h | Does one small bench operate with cocotb 2.1 in Verilator and Icarus? | Our own base classes with the same part names | **Pass** |
 | Icarus SDF | #15 | 2 h | Which SDF parts does Icarus ignore? | Give the limit with the results | Open |
 
@@ -309,6 +309,17 @@ The TI PRU simulator at `e9dc9b8` runs in the container with Python 3.12.3. It g
 - **Result:** `WBS`, then `SET`: 2 to 2 clocks. `QBBC` poll loop, then `SET`: 2 to 2 clocks. Poll loop with 8 `ADD` instructions: 2 to 10 clocks. These are the values of the [TI PRU reaction](../evidence/README.md#ti-pru-reaction) table.
 - **Upstream tests:** 3103 pass and 2 are expected failures (xfail). 18 fail and 11 have collection errors. All 29 stop with `No module named 'fastapi'`: they are tests of the web UI and the MCP server.
 - **Note:** the simulator core needs only the Python standard library. Do not add fastapi and mcp to our venv, because we do not use the web UI.
+
+#### Surfer transactions (#20): Pass
+
+Surfer 0.7.0 shows the text of a Monitor adjacent to the pins, in the same wave file. No special format is necessary: a bit vector with the ASCII format is sufficient.
+
+- **Files:** [`trials/surfer/`](../evidence/trials/surfer/). [`run.sh`](../evidence/trials/surfer/run.sh) makes both wave files. `./run.sh --shot` also saves screenshots.
+- **Method A (use this):** the bench has an input `mon_text` with 96 bits (12 characters). The cocotb Monitor writes the text as ASCII bytes, aligned to the right. Verilator writes `mon_text` with the pins into `dump.vcd`. In Surfer, set the format of `mon_text` to `ASCII` ([`view_ascii.sucl`](../evidence/trials/surfer/view_ascii.sucl)). Surfer shows "START", "0x50 W", "ACK", "0xA5", "ACK" and "STOP" at the correct edges of `scl` and `sda`. Spaces are correct. Surfer shows the NUL bytes as nothing.
+- **Method B:** pyvcd writes a VCD `string` variable ([`make_vcd.py`](../evidence/trials/surfer/make_vcd.py)). Surfer shows it as text without a format change. pyvcd writes a space as `\x20`, so use text without spaces. Use method B only for a file that also holds the pins: Surfer 0.7.0 shows one file at a time (`switch_file`), so a second VCD with only the text is not adjacent to the pins.
+- **FTR:** Surfer 0.7.0 reads FTR transaction streams (`stream_add`). We did not use FTR: Surfer shows one file at a time, and we found no Python tool that writes FTR. The only writer that we found is LWTR4SC, for SystemC.
+- **Image problem:** `--trace-fst` of Verilator 5.052 does not build in the 2026.09 image, because `lz4.h` is not installed. Use `--trace` (VCD). cocotb `waves=True` adds `--trace`.
+- **Notes:** the command file must use the scope name of the VCD (`text_tb`, not `TOP.text_tb`). Surfer sorts the variables by name, so `item_focus a` selects `mon_text`. `shot.sh` starts Xvfb, so other windows do not cover Surfer in the screenshot.
 
 #### Blocked trials
 

@@ -19,3 +19,4 @@ Do these steps first:
 | [pioemu](pioemu/) | #14 | `./fetch.sh && python trial.py` |
 | [dashboard](dashboard/) | #13 | `./run.sh` |
 | [pru](pru/) | #16 | `./run.sh` |
+| [surfer](surfer/) | #20 | `./run.sh` |
