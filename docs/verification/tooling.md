@@ -40,7 +40,7 @@ The two lock files contain the exact versions. This table gives the main version
 | Tool | Version | Source | Use |
 |---|---|---|---|
 | cocotb | 2.1.0 | Image, venv | Testbench. `test/requirements.txt` also uses 2.1.0 |
-| pyuvm | 5.0.0 | Image, venv | Base of each [bench](organization.md#1-parts-of-a-bench) |
+| pyuvm | #7 | 5.0.0 | Image, venv | Base of each [bench](organization.md#1-parts-of-a-bench) | Open |
 | Verilator | 5.052 | Image | **Primary simulator**, FST waveforms, code coverage, covergroups |
 | Icarus Verilog | 14.0 (devel) | Image | Gate-level simulation with SDF, determinism check |
 | Yosys with slang | 0.69, slang 11.0 | Image | Area, SystemVerilog input |
@@ -54,21 +54,21 @@ The two lock files contain the exact versions. This table gives the main version
 | Verible | v0.0-4294 | Image | Format and lint |
 | svlint | 0.9.5 | Local (MIT) | Lint rules in CI |
 | Python | 3.12.3 | Image | All scripts |
-| PyVSC | 1.1.0 | venv | Random inputs |
+| PyVSC | #9 | 1.1.0 | venv | Random inputs | Open |
 | cocotb-coverage | 2.0 | venv | Alternative to PyVSC |
 | cocotbext-uart, cocotbext-i2c | 0.1.4, 0.1.2 | venv (MIT) | Bus models |
 | cocotbext-spi | 0.6.2 | venv (MIT) | Bus model, modes 0–3 |
 | cocotbext-jtag | 0.4.0 | venv (MIT) | Bus model |
-| FuseSoC | 2.4.7 | Image, venv | One `.core` file for each DUT |
+| FuseSoC | #10 | 2.4.7 | Image, venv | One `.core` file for each DUT | Open |
 | pyvcd, vcdvcd | 0.5.2, 2.6.0 | venv | Trace files |
-| WaveDrom | 2.0.3.post3 | venv | Timing diagrams |
+| WaveDrom | #19 | 2.0.3.post3 | venv | Timing diagrams | Open |
 | testplanner | `4c190dd` | venv (Apache-2.0) | Testplan report |
 | info-process | `58cb48a` | venv (Apache-2.0) | Coverage data for Coverview |
 | Coverview | `e02e77f` | Local (Apache-2.0) | Coverage dashboard. Built with Node.js 26.14.0 |
-| Allure | 2.46.2 | Local (Apache-2.0) | Result history. It needs Java 17 from the image |
+| Allure | #11 | 2.46.2 | Local (Apache-2.0) | Result history. It needs Java 17 from the image | Open |
 | sigrok-cli, libsigrokdecode | 0.8.0-git-5df4311 | Local AppImage (GPL-3, tool only) | Second observer. sigrok has only nightly builds, so `tools.lock` records the SHA-256 |
 | itch-book | 0.2.1 | venv (MIT) | Reference order book |
-| pioemu | `df98f77f0a` | venv (Apache-2.0) | Check of the PIO Lane model. The pip name is `rp2040-pio-emulator` |
+| pioemu | #14 | `df98f77f0a` | venv (Apache-2.0) | Check of the PIO Lane model. The pip name is `rp2040-pio-emulator` | Open |
 | pioasm | 2.3.1 | Local, pico-sdk-tools (BSD-3) | Assembler for PIO Lane Programs |
 | pio_check | `7089bdd` | `MarcosAsh/protocol-emulator`, `pio/` (Apache-2.0) | Static timing of PIO Programs. It needs OxCaml 5.2.0+ox. `setup_tools.sh` installs OxCaml with opam 2.6.1 and rsync 3.4.1 |
 | pico-examples | `0d62f75baf` | `raspberrypi/pico-examples` (BSD-3) | Official PIO programs |
@@ -193,24 +193,44 @@ The unit is lines of Python, unless the table gives a different unit.
 
 ## Tool trials
 
-Stop each trial at the time limit.
+Stop each trial at the time limit. Each trial has a GitHub sub-issue of #1. The files of each trial are in [`docs/evidence/trials/`](../evidence/trials/). The details are in [Trial results](#trial-results).
 
-| Trial | Limit | Question | Alternative |
-|---|---|---|---|
-| Allure | 1 h | Can Allure read the cocotb results? | JUnit files and a simple HTML table |
-| PyVSC | 1 h | Does PyVSC operate with cocotb 2.1? | cocotb-coverage 2.0 and Python `random` |
-| FuseSoC | 1 h | Does `fusesoc run` start cocotb in the image? | cocotb Makefiles |
-| TSE Judges | 2 h | Do the Judges operate on Loom pin traces without changes? | Our own small checkers |
-| Covergroups | 2 h | Do bound covergroups compile with Loom, and are they in the `.info` file? | cocotb-coverage in the testplan report |
-| Dashboard | 2 h | Do testplanner and info-process operate on our first results? | `genhtml` |
-| pioemu | 2 h | Does pioemu run the official UART and SPI programs? | Manual results until a Pico is available |
-| PRU simulator | 1 h | Done on Windows only. It runs a poll loop and does not include the input delay ([evidence](../evidence/README.md#ti-pru-reaction)). Does it also run in the IIC-OSIC-TOOLS container? | Run it on Windows and copy the results |
-| `order-matching` | 1 h | Does it give an event for each accept, fill and cancel, with a constant result for each seed? | Our own small matching code |
-| Emulator speed | 2 h | How many clocks each second does the Model engine show through WebSocket? | Send only changed values, and update the screen 20 times each second |
-| WaveDrom | 1 h | Does it draw a result row with 20 clocks and 10 signals clearly? | Our own small SVG script |
-| Surfer transactions | 2 h | Can Surfer show text from our Monitors adjacent to the pins? Which file format is necessary? | Text signals in an additional VCD file |
-| pyuvm | 2 h | Does one small bench operate with cocotb 2.1 in Verilator and Icarus? | Our own base classes with the same part names |
-| Icarus SDF | 2 h | Which SDF parts does Icarus ignore? | Give the limit with the results |
+| Trial | Issue | Limit | Question | Alternative | Result |
+|---|---|---|---|---|---|
+| Allure | #11 | 1 h | Can Allure read the cocotb results? | JUnit files and a simple HTML table | Open |
+| PyVSC | #9 | 1 h | Does PyVSC operate with cocotb 2.1? | cocotb-coverage 2.0 and Python `random` | Open |
+| FuseSoC | #10 | 1 h | Does `fusesoc run` start cocotb in the image? | cocotb Makefiles | Open |
+| TSE Judges | #12 | 2 h | Do the Judges operate on Loom pin traces without changes? | Our own small checkers | Open |
+| Covergroups | #8 | 2 h | Do bound covergroups compile with Loom, and are they in the `.info` file? | cocotb-coverage in the testplan report | Open |
+| Dashboard | #13 | 2 h | Do testplanner and info-process operate on our first results? | `genhtml` | Open |
+| pioemu | #14 | 2 h | Does pioemu run the official UART and SPI programs? | Manual results until a Pico is available | Open |
+| PRU simulator | #16 | 1 h | Done on Windows only. It runs a poll loop and does not include the input delay ([evidence](../evidence/README.md#ti-pru-reaction)). Does it also run in the IIC-OSIC-TOOLS container? | Run it on Windows and copy the results | Open |
+| `order-matching` | #17 | 1 h | Does it give an event for each accept, fill and cancel, with a constant result for each seed? | Our own small matching code | Open |
+| Emulator speed | #18 | 2 h | How many clocks each second does the Model engine show through WebSocket? | Send only changed values, and update the screen 20 times each second | Open |
+| WaveDrom | #19 | 1 h | Does it draw a result row with 20 clocks and 10 signals clearly? | Our own small SVG script | Open |
+| Surfer transactions | #20 | 2 h | Can Surfer show text from our Monitors adjacent to the pins? Which file format is necessary? | Text signals in an additional VCD file | Open |
+| pyuvm | #7 | 2 h | Does one small bench operate with cocotb 2.1 in Verilator and Icarus? | Our own base classes with the same part names | **Pass** |
+| Icarus SDF | #15 | 2 h | Which SDF parts does Icarus ignore? | Give the limit with the results | Open |
+
+### Trial results
+
+A result has one of these values:
+
+- **Pass:** the tool does what the question asks. We use it.
+- **Pass with a workaround:** the tool operates, but only with a change that the text gives.
+- **Fail:** we use the alternative.
+- **Open:** not done yet. The reason is in the text, if the trial is blocked.
+
+All trials ran in IIC-OSIC-TOOLS 2026.09, with the packages of `requirements.lock`.
+
+#### pyuvm (#7): Pass
+
+pyuvm 5.0.0 operates with cocotb 2.1.0 in Verilator 5.052 and in Icarus 14.0.
+
+- **Bench:** [`trials/pyuvm/`](../evidence/trials/pyuvm/). The DUT is an 8-bit adder with a register. The bench has the parts of [organization.md section 1](organization.md#1-parts-of-a-bench): sequence, Sequencer, Driver, passive Monitor, Scoreboard with analysis FIFOs, Environment and test.
+- **Result:** 50 random items with seed 1. All sums are correct in the two simulators.
+- **Negative check:** we added an error to a copy of the adder (+1 if `a[0]` and `b[0]` are 1). The Scoreboard stops the test: `199+221: expected 420, got 421`.
+- **Notes:** each DUT needs a `timescale`. Without it, Icarus uses a precision of 1 s and refuses a 10 ns clock. Build Verilator with `-j 1` while a different large job runs. The container has 7 GB of memory.
 
 ## Reference requests
 

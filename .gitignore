@@ -19,3 +19,8 @@ isa/programs/build/
 
 # Local Python environment (scripts/setup_venv.sh)
 .venv/
+
+# Tool trials (docs/evidence/trials)
+docs/evidence/trials/**/sim_build*/
+docs/evidence/trials/**/results*.xml
+docs/evidence/trials/**/out/

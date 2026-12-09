@@ -1,0 +1,13 @@
+# Tool trials
+
+Each folder contains the files of one trial in [tooling.md](../../verification/tooling.md#tool-trials). The results are in [Trial results](../../verification/tooling.md#trial-results).
+
+Do these steps first:
+
+1. Run `scripts/setup_venv.sh` and `scripts/setup_tools.sh`.
+2. Run `source .venv/bin/activate`.
+3. Add `/foss/designs/.local/bin` to `PATH`.
+
+| Folder | Issue | Command, in the folder |
+|---|---|---|
+| [pyuvm](pyuvm/) | #7 | `python run.py` |
