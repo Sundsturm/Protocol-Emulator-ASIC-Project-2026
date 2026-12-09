@@ -1,0 +1,4 @@
+# The full UART trace from 0 ns. This case FAILS on purpose: Loom pins are 0
+# after reset, so OUT0 (UART TX) is 0 until the firmware sets it to 1 at 232 us.
+# A receiver sees a break. Loom calls this FW-6. run.sh expects this FAIL.
+uart_tx  uart  ../out/uart_tx.vcd  uart_tx.expect  --map rx=tb.uo_out[0] --baud 1562500

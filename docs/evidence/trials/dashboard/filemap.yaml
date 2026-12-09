@@ -1,0 +1,10 @@
+# testplanner resource map for the dashboard trial (#13).
+# source and cocotb_xml are regular expressions for the full path (not globs).
+testplans:
+  - name: "^adder$"
+    testpoints:
+      - name: ".*"
+        tests:
+          - name: "^AdderTest$"
+            source: ".*/trials/pyuvm/test_adder\\.py"
+            cocotb_xml: ".*/out/results/results\\.xml"

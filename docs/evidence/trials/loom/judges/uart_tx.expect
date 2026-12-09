@@ -1,0 +1,15 @@
+# Loom firmware uart_tx_fifo, test_uart_tx_sends_a_host_pushed_string: "Hello, Loom!\r\n".
+48
+65
+6C
+6C
+6F
+2C
+20
+4C
+6F
+6F
+6D
+21
+0D
+0A

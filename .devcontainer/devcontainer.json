@@ -14,7 +14,14 @@
       "settings": {
         "terminal.integrated.defaultProfile.linux": "bash"
       },
-      "extensions": ["mshr-h.veriloghdl", "surfer-project.surfer"]
+      "extensions": [
+        "mshr-h.veriloghdl",
+        "surfer-project.surfer",
+        "ms-python.python",
+        "chipsalliance.verible",
+        "redhat.vscode-yaml",
+        "laktak.hjson"
+      ]
     }
   },
   "features": {

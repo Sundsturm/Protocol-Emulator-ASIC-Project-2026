@@ -1,0 +1,39 @@
+# Direct Python dependencies of the verification benches.
+# docs/verification/tooling.md gives the reason for each package.
+# Change this file, then run scripts/setup_venv.sh --update to write requirements.lock.
+
+# Testbench (same versions as IIC-OSIC-TOOLS 2026.09)
+cocotb==2.1.0
+pyuvm==5.0.0
+pytest
+
+# Random inputs and functional coverage
+pyvsc
+cocotb-coverage==2.0
+
+# Bus models
+cocotbext-uart
+cocotbext-spi
+cocotbext-i2c
+cocotbext-jtag==0.4.0
+
+# Build and traces
+fusesoc==2.4.7
+pyvcd
+vcdvcd
+wavedrom
+
+# References
+itch-book==0.2.1
+# The core module imports polars, so the [polars] extra is necessary (trial #17).
+order-matching[polars]==0.12.0
+rp2040-pio-emulator @ git+https://github.com/NathanY3G/rp2040-pio-emulator@df98f77f0a9e5d960fb1e97368ca40d1b8c9de08
+
+# DV dashboard (antmicro, Apache-2.0)
+testplanner @ git+https://github.com/antmicro/testplanner@4c190dd2f8e001af32d7b034ce65eec0abcdecdc
+info-process @ git+https://github.com/antmicro/info-process@58cb48acaf0f0644d10367319e50640970dfec1a
+
+# Emulator server (docs/emulator/emulator.md: FastAPI and WebSocket). Speed trial #18.
+fastapi==0.166.0
+uvicorn==0.56.0
+websockets==17.4

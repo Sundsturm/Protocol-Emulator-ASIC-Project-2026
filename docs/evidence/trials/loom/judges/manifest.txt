@@ -1,0 +1,13 @@
+# TSE Judge cases on Loom pin traces (trial #12). Read by TSE verif/judges/run_judges.py.
+# NAME PROTOCOL VCD EXPECT OPTIONS. VCD and EXPECT are relative to this folder.
+# Loom clock: 20 ns (50 MHz). OUT0..OUT5 are tb.uo_out[0..5]. Give the full path:
+# the trace has all signals, and uo_out alone is ambiguous.
+# UART TX, judged from 240 us. Loom pins are 0 after reset; the firmware sets
+# OUT0 to idle (1) at 232.11 us, after the host port loads the program.
+uart_tx_from_idle  uart  ../out/uart_tx.vcd  uart_tx.expect  --map rx=tb.uo_out[0] --baud 1562500 --from 240e-6
+# SPI controller, mode 0: SCK OUT1, MOSI OUT0, MISO IN0, CS_n OUT2. SCK is 64 clocks (781 kHz).
+spi_jedec  spi  ../out/spi_jedec.vcd  spi_jedec.expect  --map clk=tb.uo_out[1] --map mosi=tb.uo_out[0] --map miso=tb.ui_in[0] --map cs=tb.uo_out[2] --mode 0
+# I2C controller: SCL BIDIR0, SDA BIDIR1, open drain. tb.uio_in is the bus level
+# (chip drive, or the bench drive with the pull-ups). The bench leaves the bus X
+# at 0 ns, before its first drive, so judge from 1 us.
+i2c_rw  i2c  ../out/i2c_rw.vcd  i2c_rw.expect  --map scl=tb.uio_in[0] --map sda=tb.uio_in[1] --speed fm --require-ack --from 1e-6
