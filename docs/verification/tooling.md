@@ -1,5 +1,7 @@
 # Tools
 
+This file gives the versions, the setup and the trial results of the verification tools. [TOOLING.md](../../TOOLING.md) gives the tool and the command for each task of each role.
+
 Use this order when you select a tool:
 
 1. A tool that this repository already has.
