@@ -163,20 +163,20 @@ The part of the trading decision that the chip makes alone: read a message, comp
 _Avoid_: strategy (that is in the Market Engine)
 
 **Candidate**:
-A design that we examined as a possible start for our chip.
+A design that we examined as a possible start for our chip. Now each Candidate is one reference among many.
 _Avoid_: competitor, reference design
 
 **Baseline**:
-An old term for Loom, from ADR 0005. Our chip has no Baseline now (ADR 0010). Do not use this term in new text.
+An old term from ADR 0005. Our chip has no Baseline (ADR 0010). Do not use this term in new text.
 _Avoid_: base, template
 
 **Stand-in DUT**:
-The RTL of Loom without changes. We use it to test our benches until our RTL is available. It does not define our chip.
+An open design, without changes, that the bench owner selects to test a bench until our RTL is available. It does not define our chip.
 _Avoid_: reference design, mock
 
 **Compatibility Build**:
-A removed plan: a version of our chip that could pass the Loom tests (ADR 0010).
-_Avoid_: Loom mode, debug build
+A removed plan: a version of our chip that could pass the tests of a different design (ADR 0010).
+_Avoid_: compatibility mode, debug build
 
 **Negative DUT**:
 A design with known bugs on which our tests must fail. It shows that the tests find these bugs.
@@ -215,7 +215,7 @@ A repeatable pattern of pin traffic with a seed. It measures latency, interferen
 _Avoid_: benchmark, test vector, stimulus
 
 **Scorecard**:
-The frozen weights and formulas that convert measured results into an estimate of the judges' view. Our chip and Loom have measured values. Other designs have self-reported values.
+The frozen weights and formulas that convert measured results into an estimate of the judges' view. Our chip and each design that we run have measured values. Other designs have self-reported values.
 _Avoid_: ranking, leaderboard
 
 **Tick-to-Trade Latency**:

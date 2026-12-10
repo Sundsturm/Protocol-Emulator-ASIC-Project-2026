@@ -13,21 +13,21 @@ This file is the only specification of the chip. It contains the architecture, t
 3. [Architecture](#3-architecture)
 4. [Protocol requirements](#4-protocol-requirements)
 5. [System requirements](#5-system-requirements)
-6. [Blocks from Loom](#6-blocks-from-loom)
+6. [Old Thread blocks](#6-old-thread-blocks)
 7. [PIO Lane](#7-pio-lane)
 8. [Event Unit](#8-event-unit)
 9. [Ethernet receiver](#9-ethernet-receiver)
 10. [Safety functions](#10-safety-functions)
-11. [Gaps in the Loom specification](#11-gaps-in-the-loom-specification)
+11. [Gaps in the old Thread reference](#11-gaps-in-the-old-thread-reference)
 12. [Comparison](#12-comparison)
 13. [Testpoints](#13-testpoints)
 14. [Sign-off](#14-sign-off)
 
 ## 1. Sources
 
-The Thread architecture is not selected. [ADR 0010](adr/0010-own-architecture.md) stopped the use of Loom for the chip, and [architecture-options.md](architecture-options.md) compares the options.
+The Thread architecture is not selected. [architecture-options.md](architecture-options.md) compares the options, and [ADR 0010](adr/0010-own-architecture.md) gets the decision. The decision replaces the Thread rows below with published sources, for example the RISC-V specification.
 
-**On hold:** each row below that names Loom, and the Thread rows. These rows describe the old design, with Loom at `bd6dc4d`. Do not implement them. Sections 7 (PIO Lane) and 9.1 to 9.2 (receiver line and clock) do not depend on the Threads.
+**On hold:** the Thread rows. They describe the old design and its reference documents. Do not implement them. Use other designs only as references, and record them in [sources.md](sources.md). Sections 7 (PIO Lane) and 9.1 to 9.2 (receiver line and clock) do not depend on the Threads.
 
 If two sources disagree, use the authority order in [golden-model.md](verification/golden-model/golden-model.md#1-authority-order).
 
@@ -37,15 +37,12 @@ If two sources disagree, use the authority order in [golden-model.md](verificati
 | PIO Lane | RP2040 datasheet RP-008371-DS-2, chapter 3 ("DS" in this file), then section 7 |
 | Event Unit, Pin Owner, Lane Feeder, safety functions | This file |
 | Ethernet receiver | IEEE 802.3 clause 14 for the line, then section 9 |
-| Threads, waits, FIFOs, bit engines, Ethernet serializer | Loom `docs/SEMANTICS.md` |
-| Thread instructions and encodings | [isa/threads.yaml](../isa/threads.yaml): Loom 0.5.0 (64 instructions) and 5 new instructions ([isa.md](isa/isa.md)) |
-| Host Port | Loom `docs/HOST_PROTOCOL.md`, plus section 7.10 |
-| Module ports | Loom `docs/INTERFACES.md` |
-| Edge cases from the Loom build | Loom `docs/spec-questions/*.md` (12 logs) |
-| Loom check IDs, which start our testplan | Loom `docs/VERIFICATION.md` |
-| Tested Loom rates | Loom `firmware/README.md` |
+| Threads, waits, FIFOs, bit engines, Ethernet serializer | On hold. Old reference: Loom `docs/SEMANTICS.md` at `bd6dc4d` |
+| Thread instructions and encodings | On hold. [isa/threads.yaml](../isa/threads.yaml) has the old set ([isa.md](isa/isa.md)) |
+| Host Port | Section 6 and section 7.10. Old reference: Loom `docs/HOST_PROTOCOL.md` |
+| Performance numbers of other designs | [candidates.md](candidates.md) and [evidence/](evidence/README.md) |
 
-Loom also has a Behavioural Model, `tools/loomsim`. It is not a source of truth. `tools/loomisa` is the code generator for the instruction set.
+Testpoint IDs that start with L come from the Loom check list. They stay as IDs only.
 
 ## 2. Contest limits
 
@@ -230,7 +227,7 @@ If there is not sufficient time, remove protocols from the highest order number 
 | 4 | PS/2 host | Thread | 10–16.7 kHz | 16.7 kHz | `ps2_host` 10 and 16.7 kHz |
 | 4 | CAN | Thread | 125 and 500 kbit/s | 500 kbit/s | `can_loopback` 125 and 500 kbit/s |
 
-No rate in the target column is tested on our chip. A Thread must use the same number of clocks per bit as the Loom Program, or fewer. If a Lane does not operate, the Loom Program is the backup.
+No rate in the target column is tested on our chip. The last column gives the rate that a different design measured, as a target to meet. A Thread must use the same number of clocks per bit, or fewer. If a Lane does not operate, a Thread Program is the backup.
 
 **More requirements**
 
@@ -324,7 +321,7 @@ The trial synthesis replaces these estimates with values for our own RTL.
 
 The last two Loom builds used 5 h 09 min and 5 h 18 min of the 6-hour GitHub limit. TSE used 2 h 12 min with a similar area. The wires are the cause: Loom has 2.9 m of wire, and TSE has 1.5 m.
 
-Our chip adds blocks to Loom. A build on GitHub is thus possibly too long. Use this order:
+Our chip has more blocks than the designs that we measured. A build on GitHub is thus possibly too long. Use this order:
 
 1. GitHub, if the build completes in 5 hours or less.
 2. The IIC-OSIC-TOOLS image on a local computer.
@@ -332,9 +329,9 @@ Our chip adds blocks to Loom. A build on GitHub is thus possibly too long. Use t
 
 Make a trial build in step 2, also if GitHub is sufficient. The local flow must have the same LibreLane and PDK versions as the Tiny Tapeout action.
 
-## 6. Blocks from Loom
+## 6. Old Thread blocks
 
-> **On hold.** This section describes the old Threads. [ADR 0010](adr/0010-own-architecture.md) stopped the use of Loom for the chip. Do not implement or extend this part.
+> **On hold.** This section describes the old Threads and their reference. The Thread decision ([ADR 0010](adr/0010-own-architecture.md)) replaces it. Do not implement or extend this part. The table of new blocks below stays.
 
 Section numbers refer to the Loom documents at `bd6dc4d`. "SEM" is `SEMANTICS.md`, "ARCH" is `ARCHITECTURE.md` and "HOST" is `HOST_PROTOCOL.md`. Testpoint prefixes that start with L are Loom check IDs. The column "Level" gives the [Verification Level](verification/levels.md). [rtl-organization.md](rtl/rtl-organization.md) gives the RTL files and ports.
 
@@ -368,8 +365,6 @@ Section numbers refer to the Loom documents at `bd6dc4d`. "SEM" is `SEMANTICS.md
 | Pin Owner | Section 3.5 | 1, formal | `LANE-12`, `SAFE-*` |
 | Ethernet receiver | Section 9 | 1, 2, formal | `ERX-*` |
 | Safety functions | Section 10 | 1, 2, formal | `SAFE-*` |
-
-**Compatibility Build.** The build parameter `LOOM_COMPAT` removes Pin Owner and all safety functions, and gives the Loom values of `CAPS` and `VERSION`. The complete Loom test suite must pass on this build without changes. We do not submit this build.
 
 ## 7. PIO Lane
 
@@ -603,7 +598,7 @@ Clock numbers follow Loom SEM §1–2. A slot starts in clock *k* with the fetch
 | `ARMED` | 1 | Instruction |
 | `PENDING` | 1 | Hardware |
 
-Each Thread also has one `ENABLED` bit and one 16-bit `EVT_TIME` register. Reset clears `ARMED`, `PENDING`, `ENABLED` and `EVT_TIME`. If a Program does not arm a Matcher, the Thread behaves as a Loom Thread.
+Each Thread also has one `ENABLED` bit and one 16-bit `EVT_TIME` register. Reset clears `ARMED`, `PENDING`, `ENABLED` and `EVT_TIME`. If a Program does not arm a Matcher, the Thread behaves as a Thread without an Event Unit.
 
 ### 8.2 Conditions to fire
 
@@ -835,14 +830,14 @@ The CRC is CRC-32 as in IEEE 802.3. Python `zlib.crc32` gives the same value.
 
 The check does not include Lane Memory. The Host loads a Lane with the RP2040 registers, and these have no CRC. The Host can read Lane Memory again (deviation D9).
 
-## 11. Gaps in the Loom specification
+## 11. Gaps in the old Thread reference
 
 Use this list as requirements for the new Threads. It is not a description of our chip.
 
 | Gap | Our solution |
 |---|---|
 | No workload requirements | Sections 4 and 5 |
-| No value for Host throughput and interrupt delay | Measure the two values on the Stand-in DUT first |
+| No value for Host throughput and interrupt delay | Measure the two values on our RTL |
 | Only a convention controls which Thread uses a pin | Pin Owner, owner lock and violation flags |
 | The clock is 50 MHz in `info.yaml`, but the build closes at 22 ns (45 MHz) in all corners | Section 5.1 and [ADR 0007](adr/0007-60-mhz-all-corners.md) |
 | A Thread that is late continues and can drive a pin at an incorrect time | Fault on a missed deadline |
@@ -863,7 +858,7 @@ Use this list as requirements for the new Threads. It is not a description of ou
 | Execution | 2 blocks of 4 State Machines [R1] | 2 RISC cores, 32 bits [T1] | 4 Threads | 4 Threads and 2 PIO Lanes |
 | Instructions per clock, each | 1 [R2] | 1, but memory reads take longer [T2] | 1 in 4 clocks | Thread: 1 in 4 clocks. Lane: 1 |
 | Program storage | 32 instructions in each block [R3] | 8 KB for each core [T1] | 512 × 16 | 512 × 16 and 32 × 16 |
-| Arithmetic | Decrement, compare, invert, bit-reverse [R4] | Full ALU and multiply [T1] | 16-bit ALU, CRC, bit stuffing | The same as Loom |
+| Arithmetic | Decrement, compare, invert, bit-reverse [R4] | Full ALU and multiply [T1] | 16-bit ALU, CRC, bit stuffing | Not selected ([ADR 0010](adr/0010-own-architecture.md)) |
 | Data supply | CPU or DMA on the same chip [R5] | The core or the Arm CPU | The Host or the Thread | A Thread or the Host, for each Lane |
 | Timing method | Count cycles [R2] | Count cycles. Memory outside the PRU is not deterministic [T2] | Deadlines in the instructions | Deadlines in Threads, cycle counts in Lanes |
 | Pin wait | `WAIT` blocks [R4] | `WBS` and `WBC` poll [T3] | Waits block, with a timeout | The same, and the Event Unit does not block |

@@ -96,14 +96,14 @@ The files are in these folders:
 - `lane_pair`, `lane_sm` and `eth_rx` contain only connections. They show that the ports fit together.
 - `info.yaml` and `test/Makefile` do not list the stubs. Add a file to these two lists when its behaviour is complete.
 
-**Authors.** The RTL author uses `spec.md`, the source documents and this file. The RTL author does not read `test/golden/`. The rule also applies to AI sessions ([ADR 0006](../adr/0006-pio-lanes-beside-loom-threads.md)).
+**Authors.** The RTL author uses `spec.md`, the source documents and this file. The RTL author can read `test/golden/`, but does not change it. If a model or a result is wrong, open a `golden-change` issue ([WORKFLOW.md](../../WORKFLOW.md#who-can-read-and-who-can-write)). The author of the model of a block does not write the RTL of that block. These rules also apply to AI sessions.
 
 **Code**
 
 1. Write new files in SystemVerilog, with one module in each file. Put each file in the folder of its block.
 2. Use one clock and a synchronous reset. Only `eth_rx_sample` uses the falling edge.
 3. Use latches only in `lane_mem` and `lane_fifo`.
-4. If a file comes from a different design, keep its license and credit. Mark our changes in its header. Do not copy Loom RTL.
+4. If a file comes from a different design, keep its license and credit. Mark our changes in its header. Record it in [sources.md](../sources.md). Select the best source for each block. No design is the default.
 5. Use build parameters to remove the Event Units, the Ethernet receiver and one Lane. The [cut order](../spec.md#51-clock) needs them.
 6. Do not make the Compatibility Build (`LOOM_COMPAT`). ADR 0010 removed it.
 

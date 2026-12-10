@@ -41,7 +41,7 @@ Until our RTL is available, each level runs on the Stand-in DUT. Levels 2 and 3 
 | Part | Contents | Reference |
 |---|---|---|
 | **Block benches** | 12 Contract Blocks, each one alone ([list](organization.md#4-level-1-benches)) | Expected Results, model block |
-| **Thread co-simulation** | Random Thread Programs on `loom_core`. First on Loom, then with our changes | `loomsim` after its [audit](golden-model/golden-model.md#72-audit-of-loomsim) |
+| **Thread co-simulation** | Random Thread Programs on `thread_core` | The Thread model ([golden-model.md section 7](golden-model/golden-model.md#7-thread-block)) |
 | **Chip co-simulation** | Random Programs for Threads and Lanes together, with Host traffic | Chip model |
 
 The co-simulation compares the pads and the instruction results in each clock. It compares the full state after each 500 clocks.
@@ -90,7 +90,7 @@ One protocol operates at a time. [spec.md section 4](../spec.md#4-protocol-requi
 
 **Required matrix.** The [Scorecard](scorecard.md) uses these cells. They are UART at 115200 baud, SPI Controller modes 0–3, I²C Controller and Target at 100 and 400 kHz with stretching, and the Host workflow. The Host workflow is in Level 3.
 
-**Programs of other designs.** We do not use Loom Programs in our chip ([ADR 0010](../adr/0010-own-architecture.md)). We test only our own Programs for the protocols in `spec.md`.
+**Programs of other designs.** Programs of other designs are references only. We test only our own Programs for the protocols in `spec.md`.
 
 | Additional case | Decision |
 |---|---|
@@ -223,12 +223,12 @@ A Workload is a repeatable pattern of pin traffic with a seed. Each Workload bel
 
 | Workload | Level | Question | Runs on |
 |---|---|---|---|
-| **E** Reaction | 1 | How constant is the reaction to one pin event? | Our chip, Loom, TI PRU simulator |
+| **E** Reaction | 1 | How constant is the reaction to one pin event? | Our chip, TI PRU simulator, other designs that the owner selects |
 | **F** Edge capture | 2 | Can the chip record an unknown signal? | Our chip |
-| **G** Margin | 2 | How much jitter, drift and noise does each protocol permit? | Our chip, Loom |
-| **A** Bursts | 3 | Does traffic on one protocol change the latency of a different one? | Our chip, Loom |
-| **B** Collisions | 3 | How many protocols operate when all events occur together? | Our chip, Loom |
-| **C** Faults | 3 | Does the chip recover from each fault? | Our chip, Loom |
+| **G** Margin | 2 | How much jitter, drift and noise does each protocol permit? | Our chip, other designs that the owner selects |
+| **A** Bursts | 3 | Does traffic on one protocol change the latency of a different one? | Our chip, other designs that the owner selects |
+| **B** Collisions | 3 | How many protocols operate when all events occur together? | Our chip, other designs that the owner selects |
+| **C** Faults | 3 | Does the chip recover from each fault? | Our chip, other designs that the owner selects |
 | **D** Tick-to-trade and relay | 3 | Is the latency of the fast path constant, and is each order correct? | Our chip |
 | **H** Closed trading loop | 3 | Does the full system stay correct when the exchange answers? | Our chip |
 | **I** Replay | 3 | Do all versions of the chip behave the same with one recorded input? | Model, RTL, gate level, later silicon |

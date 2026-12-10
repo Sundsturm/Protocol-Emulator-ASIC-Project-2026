@@ -42,7 +42,7 @@ No contest design runs RP2040 instructions directly. MarcosAsh translates them.
 - **CI file:** 808 cocotb tests pass on its newest branch.
 - **Wires are the problem.** The layout has 2.9 m of wire, and TSE has 1.5 m.
 - **New work:** the branch `erx` adds an Ethernet receiver. It has no layout yet. The author decides on Dec 20.
-- [Limits of its model](verification/golden-model/golden-model.md#71-limits-of-loomsim).
+- [Limits of its model](verification/golden-model/golden-model.md#71-reference-for-the-thread-model).
 
 ### TSE (Sameerakhatoon)
 

@@ -30,7 +30,7 @@ This file is the only record of what we take from other designs and what we make
 | RTL files in [blocks.yaml](../test/verif/blocks.yaml) | 15 of 36. One of them is the generated decoder | 20 of our own, 1 from TSE |
 | RTL files in the repository | 1, the generated decoder | 20 stubs without behaviour |
 | Programs | 9 of 23 start from a Loom Program | 14. One is a draft, and all other Programs are stubs |
-| Thread model | `loomsim`, after an audit | All other model blocks (planned) |
+| Thread model | Nothing. The reference is not selected ([golden-model.md section 7](verification/golden-model/golden-model.md#7-thread-block)) | All model blocks (planned) |
 
 **These parts are on hold.** [ADR 0010](adr/0010-own-architecture.md) stopped the use of Loom for the chip. The table shows what the decision about the Threads must replace or remove.
 

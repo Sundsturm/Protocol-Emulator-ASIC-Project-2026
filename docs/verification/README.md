@@ -7,7 +7,7 @@ This folder contains the verification plan for the chip. Start with [levels.md](
 | File | Contents |
 |---|---|
 | [levels.md](levels.md) | The three Verification Levels: scope, references, start and end conditions, Workloads A to J |
-| [organization.md](organization.md) | Parts of a bench, folders, shared agents, plan of each bench, refactor of the Loom tests |
+| [organization.md](organization.md) | Parts of a bench, folders, shared agents, plan of each bench, tests from other designs |
 | [methodology.md](methodology.md) | Methods for all levels: neutral rules, Adapter, trace comparison, mutation, formal proofs, timing corners, coverage, memory test |
 | [tooling.md](tooling.md) | Tools and versions, dashboard, make targets, our own code, tool trials |
 | [scorecard.md](scorecard.md) | Weights and formulas for the comparison with other designs. They are frozen |
@@ -19,18 +19,18 @@ This folder contains the verification plan for the chip. Start with [levels.md](
 
 ## On hold
 
-The Compatibility Build, the audit of `loomsim`, and the benches of the Threads wait for [ADR 0010](../adr/0010-own-architecture.md). The Lane model, the Lane benches, the Judges and the Level 2 environments continue.
+The Thread model and the benches of the Threads wait for [ADR 0010](../adr/0010-own-architecture.md). The Lane model, the Lane benches, the Judges and the Level 2 environments continue.
 
 ## Principles
 
-- **Verification does not wait for our RTL.** The tests run on the Stand-in DUT (Loom at `bd6dc4d`) until our RTL is available. The Adapter then selects our RTL. The Stand-in DUT only tests the benches. It does not define our chip.
-- **We write little code.** First use a known tool or an Apache-2.0 project. If no tool is available, add a [reference request](tooling.md#reference-requests).
+- **Verification does not wait for our RTL.** The tests run on a stub or on a Stand-in DUT until our RTL is available. The bench owner selects the Stand-in DUT from any open design. The Adapter then selects our RTL. The Stand-in DUT only tests the benches. It does not define our chip.
+- **We write little code.** First use a known tool or an Apache-2.0 project. If no tool is available, add a [reference request](tooling.md#reference-requests). [TOOLING.md](../../TOOLING.md) gives the tool for each task.
 - **Each testpoint has a source.** The testplan in `test/verif/testplan/` refers to a section of `spec.md`.
 
 ## Data flow
 
 ```
- Protocol specifications · RP2040 datasheet · Loom SEMANTICS
+ Protocol specifications · RP2040 datasheet · RISC-V specification
         │
         ▼
  spec.md ──► testplan (Hjson) ◄── cocotb results              ┐
@@ -48,4 +48,4 @@ The Compatibility Build, the audit of `loomsim`, and the benches of the Threads 
 
 ## Status
 
-This folder is a plan. The folders in [test/verif/](../../test/verif/README.md) exist, but there is no test code of our own yet. We ran the software tests of Loom and TSE ([evidence](../evidence/README.md)).
+This folder is a plan. The folders in [test/verif/](../../test/verif/README.md) exist, but there is no test code of our own yet. We ran the software tests of other designs ([evidence](../evidence/README.md)).

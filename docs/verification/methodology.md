@@ -24,7 +24,7 @@ The method has the name Deterministic Adversarial Protocol Verification (DAPV). 
 
 ## 1. Rules for a neutral comparison
 
-These rules apply to our chip and to Loom, in Levels 2 and 3.
+These rules apply to our chip and to each design that we run, in Levels 2 and 3.
 
 1. Use only the pins for a pass or fail result. Do not use internal signals.
 2. Keep the Adapters small. A second person makes sure that an Adapter contains no protocol logic.
@@ -59,7 +59,7 @@ The benches of one block do not use an Adapter. They connect directly to the por
 
 - Use mcy with a constant number of mutants and a constant seed. Its formal step removes the equivalent mutants.
 - The Mutation Score is the number of detected mutants divided by the number of all non-equivalent mutants.
-- Measure the score of our tests on our RTL. For Loom, use its self-reported score.
+- Measure the score of our tests on our RTL. For a different design, use its self-reported score.
 - For our chip, record the test or property that found each mutant.
 - Include these timing mutants: timer error of one, and missing synchronizer.
 - Include these data mutants: shift counter error of one, and exchanged FIFO full and empty.
@@ -100,7 +100,7 @@ These are the digital equivalents of PVT corners and Monte Carlo simulation.
 
 **Coverage** (`make coverage`)
 
-- Functional coverage uses SystemVerilog covergroups in a module that we bind to the DUT. The groups start from the Loom L2-COV list.
+- Functional coverage uses SystemVerilog covergroups in a module that we bind to the DUT. Start the groups from our testpoints. Coverage lists of other designs, for example Loom L2-COV, are examples.
 - The groups contain instruction × thread × stall, wait result, protocol mode × divider, and Workload condition × FIFO level.
 - The limit for instruction bins is 100%. We report the cross bins, but they have no limit.
 - Code coverage contains lines, branches, toggles and expressions.

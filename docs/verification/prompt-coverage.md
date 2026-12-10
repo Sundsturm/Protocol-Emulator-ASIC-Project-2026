@@ -16,10 +16,10 @@ We use the word "Level" for a layer of our tests. The word "tier" was also in us
 
 | Item in the prompt | Our plan |
 |---|---|
-| Cycle-accurate Python model with the same binary | Threads: Loom `loomsim`, after the [audit](golden-model/golden-model.md#72-audit-of-loomsim). PIO Lanes: [our own model](golden-model/golden-model.md#6-pio-lane-block) |
+| Cycle-accurate Python model with the same binary | Threads: the Thread model, with the reference of [golden-model.md section 7](golden-model/golden-model.md#7-thread-block). PIO Lanes: [our own model](golden-model/golden-model.md#6-pio-lane-block) |
 | Separate observers for PC, FIFO, GPIO and IRQ | One [Monitor](organization.md#3-shared-agents) for each interface: pins, directions, FIFO levels, stalls, waits, flags and `HOST_IRQ` |
-| Comparison of pins, directions, FIFO levels and stalls in each clock | Loom `test/test_cosim.py`, and the same method for the Lanes |
-| First test with a small toggle or shift Program | Loom co-simulation already does this. First run it with Verilator (question 23) |
+| Comparison of pins, directions, FIFO levels and stalls in each clock | Our co-simulation bench for the Threads and the Lanes. Co-simulation benches of other designs are examples |
+| First test with a small toggle or shift Program | The first co-simulation test of our bench. Run it with Verilator |
 | Verilator with FST waveforms | Yes. Icarus does the gate-level simulation with SDF |
 
 We add the [Shared Bug test](golden-model/golden-model.md#step-3-shared-bug-test), which is not in the prompt.
@@ -59,7 +59,7 @@ We add the [Shared Bug test](golden-model/golden-model.md#step-3-shared-bug-test
 
 | Item in the prompt | Our plan |
 |---|---|
-| RP2040 PIO with 32 instructions, side-set and 24 GPIOs | Partial: 2 PIO Lanes use this architecture. The Threads use Loom. There are 19 Protocol Pins |
+| RP2040 PIO with 32 instructions, side-set and 24 GPIOs | Partial: 2 PIO Lanes use this architecture. The Thread architecture is not selected (ADR 0010). There are 19 Protocol Pins |
 | Clock of 50 MHz | 60 MHz in all corners, with a [fallback](../spec.md#51-clock) |
 | Examine the RTL first | We have only [stubs](../rtl/rtl-organization.md). We use the Stand-in DUT |
 | Folders `tb/`, `sim/`, `scripts/`, `firmware/` | `test/` for Tiny Tapeout, `isa/programs/`, and [`test/verif/`](organization.md#2-folders-and-files) for our tests |

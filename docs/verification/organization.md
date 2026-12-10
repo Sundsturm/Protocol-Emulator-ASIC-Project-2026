@@ -1,6 +1,6 @@
 # Bench organization
 
-> **On hold.** The bench of `loom_core`, the Compatibility Build and the refactor of the Loom tests wait for [ADR 0010](../adr/0010-own-architecture.md). All other benches continue.
+> **On hold.** The benches of the Threads wait for [ADR 0010](../adr/0010-own-architecture.md). All other benches continue.
 
 This file tells how each bench is built, where its files go, and what it checks. [levels.md](levels.md) tells when a level is complete. [rtl-organization.md](../rtl/rtl-organization.md) gives the ports of each block.
 
@@ -14,7 +14,7 @@ This file tells how each bench is built, where its files go, and what it checks.
 4. [Level 1 benches](#4-level-1-benches)
 5. [Level 2 benches](#5-level-2-benches)
 6. [Level 3 benches](#6-level-3-benches)
-7. [Refactor of the Loom tests](#7-refactor-of-the-loom-tests)
+7. [Tests from other designs](#7-tests-from-other-designs)
 
 ## 1. Parts of a bench
 
@@ -87,12 +87,12 @@ test/                 Tiny Tapeout: Makefile, tb.v, test.py
    │  └─ coverage/    covergroup module
    ├─ level1/
    │  ├─ block/<name>/ one folder for each Contract Block
-   │  ├─ threads/     refactored Loom tests for unchanged functions
+   │  ├─ threads/     Thread tests, after the Thread decision
    │  ├─ cosim/       Thread and chip co-simulation
    │  └─ workload_e/
    ├─ level2/         <protocol>/, workload_f, workload_g
    ├─ level3/         host_workflow, concurrent, workload_a, _b, _c, _d, _h, _i, _j
-   ├─ adapters/       loom, chip, model, pru, fpga_pio, mini_kraken
+   ├─ adapters/       chip, model, pru, fpga_pio, mini_kraken, one for each Stand-in DUT
    ├─ judges/         TSE Judges, and our Judges for SpaceWire and UPDI
    ├─ testplan/       testplan in Hjson
    ├─ formal/         properties for each Contract Block
@@ -109,21 +109,21 @@ A bench folder contains `tb_<name>.sv`, `items.py`, `sequences.py`, `scoreboard.
 
 ## 3. Shared agents
 
-An agent that we write for a block operates again in the chip. The columns show where each agent is active (A) or only monitors (M).
+An agent that we write for a block operates again in the chip. The columns show where each agent is active (A) or only monitors (M). The column "Start point" gives examples. The owner of the agent can select a different source.
 
 | Agent | Transactions | Start point | Block | Level 2 | Level 3 |
 |---|---|---|---|---|---|
 | `clock_reset` | Clock period, reset at a random clock | Our own code | A | A | A |
-| `host_port` | Read or write words, through the 4 SPI pins | Loom `spi_host.py` | A | A | A |
-| `pads` | Input levels, pulses, random phase | Loom `rtl_bench.py` | A | M | M |
+| `host_port` | Read or write words, through the 4 SPI pins | cocotbext-spi, or the SPI host helper of a different design | A | A | A |
+| `pads` | Input levels, pulses, random phase | Our own code. Pad helpers of other designs are examples | A | M | M |
 | `reg_port` | Register read or write (`cfg_*`, `h_*`) | Our own code | A | — | — |
 | `fifo_port` | Push, pop, stop | Our own code | A | — | — |
 | `flag_port` | Set, clear | Our own code | A | — | — |
 | `pin_write` | Level or direction write from one writer | Our own code | A | — | — |
 | `thread_slot` | Signals of the stages F, X and W for one Thread | Our own code | A | M | M |
-| `lane_trace`, `thread_trace` | One completed or stalled instruction | Loom retire record | M | M | M |
+| `lane_trace`, `thread_trace` | One completed or stalled instruction | The RVFI record of riscv-formal, or the retire record of a different design | M | M | M |
 | `uart`, `spi`, `i2c`, `jtag` | Frames and faults | cocotbext packages | — | A | A |
-| `usb`, `can`, `swd`, `ps2` | Frames and faults. They only drive | Loom `protomodels` | — | A | A |
+| `usb`, `can`, `swd`, `ps2` | Frames and faults. They only drive | The best bus model that we find, for example Loom `protomodels` ([question 27](../open-questions.md)) | — | A | A |
 | `eth10` | Frames with jitter and clock error | Our transmitter from IEEE 802.3 | A | A | A |
 | `spacewire` | Characters and link faults | `spacewire-light-verification` | — | A | — |
 | `updi` | Frames | pymcuprog, as an example | — | A | — |
@@ -275,35 +275,25 @@ Also run LANE-21 at gate level, because the FIFO uses latches.
 | DUT | `loom_spi_host` with `loom_host_ctl` |
 | Agents | `host_port`, `reg_port` as a responder |
 | Transactions | Read and write in each address space, with any number of words |
-| Sequences | Refactored `test_host` and `test_irq`. SCK at clk/8 and slower. Chip select that rises in a byte. Address space 6 |
-| Reference | Loom `HOST_PROTOCOL.md`, and the address map |
+| Sequences | SCK at clk/8 and slower. Chip select that rises in a byte. Address space 6 |
+| Reference | [spec.md section 6](../spec.md), and the address map |
 | Compare | Read values, commit clock (edge E+4), `HOST_IRQ` |
 | Coverage | Address space × access type × number of words, each interrupt cause |
-| Formal | `SPI-1*` from Loom |
+| Formal | `SPI-1*` |
 | Testpoints | `HOST-*`, `SPI-1*`, `IRQ-*` |
 
-### loom_core
+### thread_core (on hold)
+
+The Thread architecture is not selected ([ADR 0010](../adr/0010-own-architecture.md)). The decision gives the DUT, the reference and the sequences. For RV32E, use the RISC-V architecture tests and a random instruction generator, for example riscv-dv. The testpoints stay: EVT-02, 03, 06, 07, 09, SAFE-03, SAFE-05.
+
+### pe_imem
 
 | Part | Contents |
 |---|---|
-| DUT | `loom_core` with its submodules, the Event Units and `shared_flags` |
-| Agents | `thread_trace`, `thread_slot` (monitor), `pads` (input vector), `fifo_port`. A memory model supplies the Programs |
-| Transactions | Thread Program, pin change, FIFO access, Host debug access |
-| Sequences | Random Programs from Loom `loomgen`, with our new instructions. Corner cases E1 to E14, without E10. `WAITD` at the deadline and one tick later |
-| Reference | `results/threads.csv`, then the Thread model |
-| Compare | Instruction results in each slot, full state after each 500 clocks |
-| Coverage | Instruction × Thread × stall, wait result, redirect × active wait, slot phase |
-| Formal | `SCHED-*`, `ISO-1`, `WAIT-*` from Loom. EVT-02 and EVT-03 |
-| Testpoints | EVT-02, 03, 06, 07, 09, SAFE-03, SAFE-05 |
-
-### loom_imem
-
-| Part | Contents |
-|---|---|
-| DUT | `loom_imem` with `imem_mbist` and the SRAM model |
+| DUT | `pe_imem` with `imem_mbist` and the SRAM model |
 | Agents | `reg_port`, and a local agent for the memory port |
 | Transactions | Read, write, start of the memory test |
-| Sequences | Refactored `test_mem`. Stuck-at, transition and coupling faults in the SRAM model |
+| Sequences | Stuck-at, transition and coupling faults in the SRAM model |
 | Reference | A simple array. March C− has 10 operations for each word |
 | Compare | Read data, test result, number of clocks |
 | Coverage | Fault type × address |
@@ -327,7 +317,7 @@ Also run LANE-21 at gate level, because the FIFO uses latches.
 
 | Part | Contents |
 |---|---|
-| DUT | Full chip, Loom, and the TI PRU simulator through the `pru` Adapter |
+| DUT | Full chip, the TI PRU simulator through the `pru` Adapter, and other designs that the owner selects |
 | Agents | `host_port`, `signal`, `pads` (monitor) |
 | Transactions | One pin event with a clock number |
 | Sequences | Each clock phase. Random times. 0, 8, 32 and 128 instructions of other work |
@@ -335,10 +325,6 @@ Also run LANE-21 at gate level, because the FIFO uses latches.
 | Compare | Clocks from the input edge to the output edge |
 | Coverage | Method × slot phase × amount of other work |
 | Testpoints | None of its own. EVT-06 and LANE-10 have the same limits |
-
-### Compatibility Build (removed by ADR 0010)
-
-The Compatibility Build has its own run of the Loom suite without changes. This run checks EVT-08 and SAFE-09.
 
 ## 5. Level 2 benches
 
@@ -373,7 +359,7 @@ All protocols use one environment. A protocol folder adds only its Program list,
 | `updi` | `updi` | Our own | sigrok UART, frames only | Unplanned Protocol |
 | `drawn` | Set after the draw | sigrok | Test from the specification | Drawn Protocols |
 | `jtag` | `jtag` | TSE | sigrok | Order 4 |
-| `swd`, `ps2`, `can` | Loom models, drive only | TSE | sigrok | Order 4 |
+| `swd`, `ps2`, `can` | Best available bus models, drive only | TSE | sigrok | Order 4 |
 
 | Workload | Agents | Sequences | Scoreboard |
 |---|---|---|---|
@@ -400,31 +386,15 @@ A Level 3 environment contains many Level 2 agents and one **virtual sequencer**
 
 The scoreboards write the metrics JSON for the [Scorecard](scorecard.md) and for the dashboard.
 
-## 7. Refactor of the Loom tests
+## 7. Tests from other designs
 
-The Loom tests always drive the full chip through its pads. Loom thus has no block benches. We keep two copies:
+Other designs have tests that we can use: Loom, TSE, MarcosAsh, OpenTitan, i3c-core and the cocotb examples. Use a test if it checks a testpoint that our benches do not check. No design is the default source.
 
-- **Frozen copy:** `third_party/loom` at `bd6dc4d`, without changes. It runs on the Stand-in DUT and on the Compatibility Build (EVT-08, SAFE-09).
-- **Refactored tests:** in `test/verif/`, with the parts of section 1. They run on our chip.
+**Procedure for one test**
 
-| Order | Loom file | New position |
-|---|---|---|
-| 1 | `spi_host.py` | `lib/agents/host_port/` and `lib/agents/pads/` |
-| 1 | `rtl_bench.py` | `adapters/loom/` and `lib/agents/pads/` |
-| 2 | `test_cosim.py` (1,439 lines) | `level1/cosim/`: Monitor, sequences, Scoreboard and environment in separate files |
-| 2 | `cosim_coverage.py`, `_m2.py`, `_etx.py` | `lib/coverage/` |
-| 3 | `test_host.py`, `test_irq.py` | `level1/block/host_port/` |
-| 3 | `test_pins.py` | `level1/block/pin_owner/` |
-| 3 | `test_fifo.py`, `test_setpd.py`, `test_timing.py`, `test_ctrl.py` | `level1/block/loom_core/` |
-| 3 | `test_mem.py` | `level1/block/loom_imem/` and `level1/block/loom_core/` |
-| 4 | `test_alu.py`, `test_be.py`, `test_etx.py`, `etx_ref.py` | `level1/threads/`, because these functions do not change |
-| 5 | `test_uart.py`, `test_fw.py`, and `tools/tests/test_fw_*.py` for the protocols in our scope | `level2/<protocol>/` |
-| — | `test_flops.py`, and the firmware tests of the other protocols | Frozen copy only |
-
-**Procedure for one file**
-
-1. Select only the cases that our own benches do not have.
-2. Move the signal changes to a Driver, the checks to a Scoreboard, and the cases to sequences.
-3. Keep each expected value and its reference to `SEMANTICS.md`. Do not calculate a new value from the RTL.
-4. Run the new tests on the Stand-in DUT, then on our RTL.
-5. Change the copied file header: keep the Loom copyright, and write that we changed the file.
+1. Find the testpoint in `test/verif/testplan/` that the test checks.
+2. Make sure that the expected value comes from a published source or from `spec.md`. If it comes only from the other design, calculate it again from the source.
+3. Move the signal changes to a Driver, the checks to a Scoreboard, and the cases to sequences.
+4. Run the test on a stub or a Stand-in DUT, then on our RTL.
+5. Keep the copyright of the original file, and write that we changed it.
+6. Record the test in [sources.md](../sources.md#5-verification).
