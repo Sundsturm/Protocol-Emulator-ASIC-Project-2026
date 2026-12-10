@@ -1,6 +1,6 @@
 # RTL organization
 
-> **On hold.** All `loom_*` files, section 4 and step 1 of the build order describe the old Threads. The Lane, pin, flag and receiver files continue. [ADR 0010](../adr/0010-own-architecture.md) stopped the use of Loom for the chip. Do not implement or extend this part.
+> **On hold.** All files with the status `old` in `test/verif/blocks.yaml`, section 4 and step 1 of the build order describe the old Threads. The Lane, pin, flag and receiver files continue. [ADR 0010](../adr/0010-own-architecture.md) stopped the use of Loom for the chip. Do not implement or extend this part.
 
 This file divides the chip into RTL files. For each file, it gives the purpose, the ports and the necessary behaviour. [spec.md](../spec.md) tells what the chip must do. If the two files differ, `spec.md` is correct. [rtl-improvements.md](rtl-improvements.md) gives the work for 60 MHz. [sources.md](../sources.md#4-rtl) gives the sources for each block.
 
@@ -26,28 +26,28 @@ We start with the tasks of the chip. Each task shows which blocks must operate t
 
 | System task | Path through the blocks |
 |---|---|
-| The Host loads and starts a Program | Host Port → `load_check` → Instruction Memory → `loom_core` |
-| A Thread sends SPI data at full speed | `loom_core` → `lane_feeder` → `lane_fifo` → `lane_sm` → `pin_owner` → pins |
-| An I²C START stops the work of a Thread | Pins → `loom_sync` → `evt_unit` → fetch stage of `loom_core` |
-| A Lane and a Thread signal each other | `lane_sm` ↔ `shared_flags` ↔ `loom_core` |
-| A Thread is late | `loom_core` → `thread_fault` → `pin_owner` → pins |
-| An Ethernet frame arrives | Pin → `eth_rx` → CSR read in `loom_core` |
+| The Host loads and starts a Program | Host Port → `load_check` → Instruction Memory → `thread_core` |
+| A Thread sends SPI data at full speed | `thread_core` → `lane_feeder` → `lane_fifo` → `lane_sm` → `pin_owner` → pins |
+| An I²C START stops the work of a Thread | Pins → `pe_sync` → `evt_unit` → fetch stage of `thread_core` |
+| A Lane and a Thread signal each other | `lane_sm` ↔ `shared_flags` ↔ `thread_core` |
+| A Thread is late | `thread_core` → `thread_fault` → `pin_owner` → pins |
+| An Ethernet frame arrives | Pin → `eth_rx` → CSR read in `thread_core` |
 
 The files form this tree. The sign `*` shows a new file, and `+` shows a file that starts from a different design and that we change. A number in parentheses is the number of copies.
 
 ```
 tt_um_<name>.v +                 pads
-└─ loom_top.v +                  connects all blocks
-   ├─ loom_sync.v +              input synchronizers, bypass for Lanes
-   ├─ loom_spi_host.v            Host Port, bits to bytes
-   ├─ loom_host_ctl.v +          Host Port, commands and registers
+└─ pe_top.v +                  connects all blocks
+   ├─ pe_sync.v +              input synchronizers, bypass for Lanes
+   ├─ pe_spi_host.v            Host Port, bits to bytes
+   ├─ pe_host_ctl.v +          Host Port, commands and registers
    │  └─ load_check.sv *         CRC of the load
-   ├─ loom_imem.v +              Instruction Memory
-   │  ├─ loom_imem_macro.v       SRAM macro
+   ├─ pe_imem.v +              Instruction Memory
+   │  ├─ pe_imem_macro.v       SRAM macro
    │  └─ imem_mbist.sv *         March C− test, from TSE
-   ├─ loom_core.v +              pipeline of the 4 Threads
-   │  ├─ loom_decode.v +         generated from threads.yaml
-   │  ├─ loom_regfile.v, loom_alu.v, loom_timer.v, loom_be.v, loom_fifo.v
+   ├─ thread_core.v +              pipeline of the 4 Threads
+   │  ├─ thread_decode.v +         generated from threads.yaml
+   │  ├─ thread_regfile.v, thread_alu.v, thread_timer.v, thread_be.v, thread_fifo.v
    │  ├─ evt_unit.sv * (4)       Event Unit of each Thread
    │  │  └─ evt_matcher.sv * (2)
    │  └─ thread_fault.sv *       Fault and pin release
@@ -63,8 +63,8 @@ tt_um_<name>.v +                 pads
    ├─ lane_feeder.sv *           data between Threads, Host and Lanes
    ├─ shared_flags.sv *          8 Shared Flags
    ├─ pin_owner.sv *             write filter for pins
-   ├─ loom_pins.v +              pin registers, open drain
-   ├─ loom_etx.v                 Ethernet serializer
+   ├─ pe_pins.v +              pin registers, open drain
+   ├─ pe_etx.v                 Ethernet serializer
    └─ eth_rx.sv *                Ethernet receiver
       ├─ eth_rx_sample.sv *      samples on the two clock edges
       ├─ eth_rx_clock.sv *       clock recovery
@@ -75,14 +75,14 @@ The files are in these folders:
 
 | Folder in `src/rtl/` | Files |
 |---|---|
-| `top/` | `tt_um_<name>`, `loom_top`. Now it contains the Tiny Tapeout template `project.v` |
-| `host/` | `loom_spi_host`, `loom_host_ctl` |
-| `threads/` | `loom_core` and its submodules, `loom_imem`, `imem_mbist` |
+| `top/` | `tt_um_<name>`, `pe_top`. Now it contains the Tiny Tapeout template `project.v` |
+| `host/` | `pe_spi_host`, `pe_host_ctl` |
+| `threads/` | `thread_core` and its submodules, `pe_imem`, `imem_mbist` |
 | `lanes/` | `lane_*` |
 | `events/` | `evt_unit`, `evt_matcher` |
-| `pins/` | `loom_sync`, `loom_pins`, `pin_owner`, `shared_flags` |
+| `pins/` | `pe_sync`, `pe_pins`, `pin_owner`, `shared_flags` |
 | `safety/` | `thread_fault`, `load_check` |
-| `ethernet/` | `loom_etx`, `eth_rx` and its submodules |
+| `ethernet/` | `pe_etx`, `eth_rx` and its submodules |
 
 **Paths for Tiny Tapeout.** `info.yaml` and `test/Makefile` use paths from `src/`, for example `rtl/lanes/lane_sm.sv`. The Tiny Tapeout tools accept subfolders, but not `*`. `src/config.json` stays in `src/`. The first GDS job after the move must confirm this layout.
 
@@ -96,14 +96,14 @@ The files are in these folders:
 - `lane_pair`, `lane_sm` and `eth_rx` contain only connections. They show that the ports fit together.
 - `info.yaml` and `test/Makefile` do not list the stubs. Add a file to these two lists when its behaviour is complete.
 
-**Authors.** The RTL author uses `spec.md`, the source documents and this file. The RTL author does not read `test/golden/`. The rule also applies to AI sessions ([ADR 0006](../adr/0006-pio-lanes-beside-loom-threads.md)).
+**Authors.** The RTL author uses `spec.md`, the source documents and this file. The RTL author can read `test/golden/`, but does not change it. If a model or a result is wrong, open a `golden-change` issue ([WORKFLOW.md](../../WORKFLOW.md#who-can-read-and-who-can-write)). The author of the model of a block does not write the RTL of that block. These rules also apply to AI sessions.
 
 **Code**
 
 1. Write new files in SystemVerilog, with one module in each file. Put each file in the folder of its block.
 2. Use one clock and a synchronous reset. Only `eth_rx_sample` uses the falling edge.
 3. Use latches only in `lane_mem` and `lane_fifo`.
-4. If a file comes from a different design, keep its license and credit. Mark our changes in its header. Do not copy Loom RTL.
+4. If a file comes from a different design, keep its license and credit. Mark our changes in its header. Record it in [sources.md](../sources.md). Select the best source for each block. No design is the default.
 5. Use build parameters to remove the Event Units, the Ethernet receiver and one Lane. The [cut order](../spec.md#51-clock) needs them.
 6. Do not make the Compatibility Build (`LOOM_COMPAT`). ADR 0010 removed it.
 
@@ -125,14 +125,14 @@ Yes in the column "Contract" means that the file has a bench.
 | `shared_flags` | Yes | Section 3.7 | LANE-14 |
 | `evt_unit` | Yes | Section 8 | EVT-01, 04, 05, 11 |
 | `evt_matcher` | No, in `evt_unit` | Sections 8.1, 8.2 | — |
-| `pin_owner` with `loom_pins` | Yes | Section 3.5 | LANE-12, SAFE-01, SAFE-02 |
+| `pin_owner` with `pe_pins` | Yes | Section 3.5 | LANE-12, SAFE-01, SAFE-02 |
 | `thread_fault` | Yes | Section 10.2 | SAFE-04 |
 | `load_check` | Yes | Section 10.3 | SAFE-07, SAFE-08 |
 | `eth_rx` | Yes | Section 9 | ERX-01 to 07 |
 | `eth_rx_sample`, `eth_rx_clock`, `eth_rx_frame` | No, in `eth_rx` | Sections 9.1 to 9.3 | — |
-| `loom_core` with its submodules | Yes | Sections 6, 8.3, 10.2 | EVT-02, 03, 06, 07, 09, SAFE-03, SAFE-05 |
-| `loom_spi_host` with `loom_host_ctl` | Yes | Section 6 | `HOST-*`, `SPI-1*` |
-| `loom_imem` with `imem_mbist` | Yes | Section 6 | `L1-IMEM`, `MBIST-*` |
+| `thread_core` with its submodules | Yes | Sections 6, 8.3, 10.2 | EVT-02, 03, 06, 07, 09, SAFE-03, SAFE-05 |
+| `pe_spi_host` with `pe_host_ctl` | Yes | Section 6 | `HOST-*`, `SPI-1*` |
+| `pe_imem` with `imem_mbist` | Yes | Section 6 | `L1-IMEM`, `MBIST-*` |
 
 [blocks.yaml](../../test/verif/blocks.yaml) contains the same map for scripts, with the model file and the bench folder. The testpoints that are not in this table need the full chip.
 
@@ -142,18 +142,18 @@ Yes in the column "Contract" means that the file has a bench.
 
 | File | Change | New connections |
 |---|---|---|
-| `loom_top` | Connects the new blocks. Selects the Compatibility Build | All blocks in section 1 |
-| `loom_sync` | Adds a path with one flip-flop for each bypassed pin. Only Lanes use it | `sync_bypass` in, `pin_in` for the Lanes out |
-| `loom_host_ctl` | Decodes address space 6. Sends register accesses to the new blocks. Adds causes for `HOST_IRQ` | Register ports, `lane_irq`, `viol_irq`, `fault` |
-| `loom_decode` | Adds `ARM`, `DISARM`, `LPUSH`, `LPOP` and `LPEEK`. It exists already. A tool generates it, so change [isa/threads.yaml](../isa/isa.md#change-an-instruction) | — |
-| `loom_core`, stage F | If `redirect` is 1, fetches from `vector`. Applies the state changes of [spec.md section 8.3](../spec.md#83-redirect) | `f_slot`, `redirect`, `vector` |
-| `loom_core`, stage X | Stalls `LPUSH`, `LPOP` and `LPEEK`. Gives the FIFO status to `JP` and `WAITP` (pin numbers 22 to 27). Finds a missed `WAITD`. Reads `EVT_TIME` and the receiver CSRs | `x_*` of `lane_feeder`, `evt_time`, `ctrl_rd`, `stat_rd`, `data_rd` |
-| `loom_core`, stage W | Gives the Thread number with each pin write. Gives staged writes separately, because their Thread is not always the Thread in W | `w_*` and `st_*` of `pin_owner`, `w_missed` |
-| `loom_core`, flags | `SFLAGS` moves to `shared_flags` | `t_set`, `t_clr`, `flags_x` |
-| `loom_pins` | Gets only permitted writes. Keeps the pins of the previous clock for the Event Units. Adds the inversion and pin number 15 | `p_*`, `pin_prev`, `inv_out`, `inv_oe`, `not_empty` |
-| `loom_imem` | Gives the memory port to the March C− test when the Host starts it | Start, busy and result |
+| `pe_top` | Connects the new blocks. Selects the Compatibility Build | All blocks in section 1 |
+| `pe_sync` | Adds a path with one flip-flop for each bypassed pin. Only Lanes use it | `sync_bypass` in, `pin_in` for the Lanes out |
+| `pe_host_ctl` | Decodes address space 6. Sends register accesses to the new blocks. Adds causes for `HOST_IRQ` | Register ports, `lane_irq`, `viol_irq`, `fault` |
+| `thread_decode` | Adds `ARM`, `DISARM`, `LPUSH`, `LPOP` and `LPEEK`. It exists already. A tool generates it, so change [isa/threads.yaml](../isa/isa.md#change-an-instruction) | — |
+| `thread_core`, stage F | If `redirect` is 1, fetches from `vector`. Applies the state changes of [spec.md section 8.3](../spec.md#83-redirect) | `f_slot`, `redirect`, `vector` |
+| `thread_core`, stage X | Stalls `LPUSH`, `LPOP` and `LPEEK`. Gives the FIFO status to `JP` and `WAITP` (pin numbers 22 to 27). Finds a missed `WAITD`. Reads `EVT_TIME` and the receiver CSRs | `x_*` of `lane_feeder`, `evt_time`, `ctrl_rd`, `stat_rd`, `data_rd` |
+| `thread_core`, stage W | Gives the Thread number with each pin write. Gives staged writes separately, because their Thread is not always the Thread in W | `w_*` and `st_*` of `pin_owner`, `w_missed` |
+| `thread_core`, flags | `SFLAGS` moves to `shared_flags` | `t_set`, `t_clr`, `flags_x` |
+| `pe_pins` | Gets only permitted writes. Keeps the pins of the previous clock for the Event Units. Adds the inversion and pin number 15 | `p_*`, `pin_prev`, `inv_out`, `inv_oe`, `not_empty` |
+| `pe_imem` | Gives the memory port to the March C− test when the Host starts it | Start, busy and result |
 
-`loom_spi_host`, `loom_imem_macro`, `loom_regfile`, `loom_alu`, `loom_timer`, `loom_be`, `loom_fifo` and `loom_etx` do not change for a function. The 60 MHz work can change their timing.
+`pe_spi_host`, `pe_imem_macro`, `thread_regfile`, `thread_alu`, `thread_timer`, `thread_be`, `thread_fifo` and `pe_etx` do not change for a function. The 60 MHz work can change their timing.
 
 ## 5. PIO Lanes
 
@@ -175,7 +175,7 @@ The RP2040 datasheet and [spec.md section 7](../spec.md#7-pio-lane) are normativ
 | `h_addr[7:0]` | in | Word address, as in spec section 7.10 |
 | `h_wdata[15:0]` | in | Write data, valid with `h_we` |
 | `h_rdata[15:0]` | out | Read data for `h_addr`, in the same clock |
-| `pin_in[31:0]` | in | Pin numbers 0-31 as a Lane sees them. `loom_sync` already applied the bypass |
+| `pin_in[31:0]` | in | Pin numbers 0-31 as a Lane sees them. `pe_sync` already applied the bypass |
 | `flags[7:0]` | in | Shared Flags |
 | `flag_set[15:0]` | out | Flags to set. Lane 0 is in bits 7:0, and Lane 1 is in bits 15:8 |
 | `flag_clr[15:0]` | out | Flags to clear, in the same order |
@@ -695,9 +695,9 @@ A Thread can also write the open-drain mask, and `pin_owner` does not filter tha
 | `rel_out_mask[13:0]` | in | Output pins that a Fault releases |
 | `rel_out_data[13:0]` | in | Idle levels |
 | `rel_oe_mask[7:0]` | in | Bidirectional pins that a Fault releases |
-| `p_out_mask[13:0]` | out | Permitted level writes, to `loom_pins` |
+| `p_out_mask[13:0]` | out | Permitted level writes, to `pe_pins` |
 | `p_out_data[13:0]` | out | Levels |
-| `p_oe_mask[7:0]` | out | Permitted direction writes, to `loom_pins` |
+| `p_oe_mask[7:0]` | out | Permitted direction writes, to `pe_pins` |
 | `p_oe_data[7:0]` | out | Directions |
 | `own_thread[55:0]` | out | Pins that each Thread owns, 14 bits each. Code 7 gives 1 for all Threads |
 | `viol_irq` | out | One or more violation flags are 1 |
@@ -706,7 +706,7 @@ A Thread can also write the open-drain mask, and `pin_owner` does not filter tha
 
 ### thread_fault
 
-**Purpose:** applies the effects of a missed deadline ([section 10.2](../spec.md#102-missed-deadline)). `loom_core` finds the missed deadline. **State:** 4 Fault bits and 6 idle levels. All effects occur at the edge that commits the `WAITD`.
+**Purpose:** applies the effects of a missed deadline ([section 10.2](../spec.md#102-missed-deadline)). `thread_core` finds the missed deadline. **State:** 4 Fault bits and 6 idle levels. All effects occur at the edge that commits the `WAITD`.
 
 <details>
 <summary>Ports of <code>thread_fault</code> (15, with clock and reset)</summary>
@@ -748,7 +748,7 @@ Two Host words are a minimum of 128 clocks apart (16 bits at clk/8). A circuit t
 | `h_imem_addr[15:0]` | in | Address of the word |
 | `h_imem_wdata[15:0]` | in | Data of the word |
 | `h_start` | in | The Host tries to start or step one or more Threads |
-| `load_ok` | out | `LOAD_OK`. If it is 0, `loom_core` ignores `h_start` |
+| `load_ok` | out | `LOAD_OK`. If it is 0, `thread_core` ignores `h_start` |
 | `err` | out | A start was refused. The bit stays 1 until the Host clears it |
 
 </details>
@@ -859,11 +859,11 @@ Each step gives a Contract Block that its bench can test alone.
 | Step | Files | Reason for this position |
 |---|---|---|
 | 1 | Threads, Host Port, Instruction Memory and Ethernet transmitter. On hold until [ADR 0010](../adr/0010-own-architecture.md) has a decision | The Compatibility Build must pass first |
-| 2 | `shared_flags`, `pin_owner`, `loom_pins` | All other new blocks use the pins and flags |
+| 2 | `shared_flags`, `pin_owner`, `pe_pins` | All other new blocks use the pins and flags |
 | 3 | `lane_clkdiv`, `lane_shift`, `lane_pinmap`, `lane_exec` | One complete Lane, for the trial synthesis |
 | 4 | `lane_mem`, `lane_fifo`, `lane_regs` | The Lane pair |
-| 5 | `lane_feeder`, and `LPUSH` and `LPOP` in `loom_core` | Continuous SPI from a Thread |
-| 6 | `evt_matcher`, `evt_unit`, and the redirect in `loom_core` | I²C Target |
+| 5 | `lane_feeder`, and `LPUSH` and `LPOP` in `thread_core` | Continuous SPI from a Thread |
+| 6 | `evt_matcher`, `evt_unit`, and the redirect in `thread_core` | I²C Target |
 | 7 | `load_check`, `thread_fault` | Small blocks, but they change the start and the commit |
 | 8 | `eth_rx_*`, `eth_rx` | First item in the cut order |
 

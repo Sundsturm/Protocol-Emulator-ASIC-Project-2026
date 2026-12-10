@@ -5,7 +5,7 @@ Level 1 asks: does each block and each instruction operate correctly in each clo
 | Folder | Contents |
 |---|---|
 | `block/<name>/` | One bench for each Contract Block |
-| `threads/` | Refactored Loom tests for functions that we do not change |
+| `threads/` | Thread tests, after the Thread decision (ADR 0010) |
 | `cosim/` | Thread and chip co-simulation |
 | `workload_e/` | Reaction time of each method, also of the TI PRU |
 

@@ -14,7 +14,7 @@ Start with [spec.md](spec.md). It is the only specification of the chip. Its Thr
 | [isa.md](isa/isa.md) | Instruction sets, assembler, registers and Programs |
 | [isa-review.md](isa/isa-review.md) | Review of the instruction sets: decisions, measurements, steps to the freeze |
 | [isa-improvements.md](isa/isa-improvements.md) | Requirements for the new Threads and their tools |
-| [golden-model.md](verification/golden-model/golden-model.md) | All golden references, architecture of the chip model, build plan, `loomsim` audit, Negative DUTs |
+| [golden-model.md](verification/golden-model/golden-model.md) | All golden references, architecture of the chip model, build plan, Thread model rules, Negative DUTs |
 | [golden-model-organization.md](verification/golden-model/golden-model-organization.md) | Files of the chip model, interface of a model block, work procedure |
 | [open-questions.md](open-questions.md) | Questions without an answer |
 | [sources.md](sources.md) | **Source and credit** of each part: ISA, RTL, verification, Programs and layout |

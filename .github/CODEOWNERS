@@ -1,0 +1,5 @@
+# Verification owns the Behavioural Models and the Expected Results.
+# All roles can read these files. Only Verification changes them.
+# To ask for a change, open an issue with the golden-change template (WORKFLOW.md section 1).
+/test/golden/ @orpheus016
+/.github/CODEOWNERS @orpheus016

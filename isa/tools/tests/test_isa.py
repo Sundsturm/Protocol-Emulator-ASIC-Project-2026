@@ -97,7 +97,7 @@ def test_decoder_agrees_with_the_table_for_all_words(tmp_path):
                       + [".is_reserved(r)", ".f_mask(m)", ".f_lane(l)", ".f_half(h)", ".f_ra(a)", ".f_rd(d)"])
     bench = tmp_path / "tb.sv"
     bench.write_text(f"""module tb; reg [15:0] ir; wire [{len(names) - 1}:0] s; wire r, l, h; wire [1:0] m; wire [2:0] a, d;
-  loom_decode dut (.ir(ir), {ports}); integer i;
+  thread_decode dut (.ir(ir), {ports}); integer i;
   initial for (i = 0; i < 65536; i = i + 1) begin ir = i; #1 $display("%h %b %0d %0d %0d %0d %0d", s, r, m, l, h, a, d); end
 endmodule
 """)

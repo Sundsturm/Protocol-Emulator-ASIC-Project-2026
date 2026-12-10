@@ -10,7 +10,7 @@ The chip has two instruction sets, because it has two types of execution context
 | Instruction set | [69 instructions](instructions.md) | RP2040 PIO version 0, without changes |
 | Source of the encodings | [isa/threads.yaml](../../isa/threads.yaml) | RP2040 datasheet, section 3.4 |
 | Assembler | `python -m isa.tools.asm` ([manual](assembler.md)) | `pioasm` from the Pico SDK |
-| Source files | `.loom` | `.pio` |
+| Source files | `.thr` | `.pio` |
 | Program memory | 512 words for 4 Threads | 32 words for 2 Lanes |
 | Time for one instruction | 1 slot (4 clocks) | 1 machine cycle |
 
@@ -25,7 +25,7 @@ isa/
 ├─ generated/        constants for benches and proofs
 ├─ programs/
 │  ├─ programs.yaml  one entry for each Program, with its status
-│  └─ <protocol>/    <name>.loom for a Thread, <name>.pio for a Lane
+│  └─ <protocol>/    <name>.thr for a Thread, <name>.pio for a Lane
 └─ tools/
    ├─ isa/           check and generator
    ├─ asm/           assembler, disassembler and deadline check
@@ -37,7 +37,7 @@ isa/
 |---|---|
 | [instructions.md](instructions.md) | Reference of all Thread instructions, CSRs and pins |
 | [registers.md](registers.md) | Reference of our Host registers |
-| `src/rtl/threads/loom_decode.v` | Instruction decoder of the Threads |
+| `src/rtl/threads/thread_decode.v` | Instruction decoder of the Threads |
 | `isa/generated/*.vh` | Constants for benches and formal proofs |
 
 Do not edit a generated file. The tests fail if it does not agree with its table.
@@ -53,7 +53,7 @@ Run the commands from the root of the repository. They need Python and PyYAML. T
 | Show all Programs | `python -m isa.tools.programs list` |
 | Make the missing stubs | `python -m isa.tools.programs new` |
 | Check all Programs | `python -m isa.tools.programs check` |
-| Assemble one Program with a listing | `python -m isa.tools.asm isa/programs/i2c/i2c_target.loom --listing` |
+| Assemble one Program with a listing | `python -m isa.tools.asm isa/programs/i2c/i2c_target.thr --listing` |
 | Run all tests | `python -m pytest isa/tools/tests` |
 
 ## Add a Program

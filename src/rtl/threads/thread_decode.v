@@ -12,7 +12,7 @@
 
 `default_nettype none
 
-module loom_decode (
+module thread_decode (
     input  wire [15:0] ir,
     output wire        is_add,
     output wire        is_sub,

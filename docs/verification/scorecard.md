@@ -1,6 +1,6 @@
 # Scorecard
 
-> **Dec 7:** now used for our chip vs Loom (measured) plus the other designs (self-reported). See the Dec 7 amendment below.
+> **Dec 10:** the measured rows are our chip and each design that the owner runs. Other designs are self-reported. The amendments of Dec 5 and Dec 7 below are history: they name Loom as the Baseline, and ADR 0010 removed the Baseline.
 
 **Frozen on Dec 4, 2026, before any Tier-2 run.** Changing a weight or a formula after Tier 2 starts needs a new dated section below that says why, and every score must be recomputed under both versions. This pre-registration is what keeps the scorecard from bending toward a favourite.
 

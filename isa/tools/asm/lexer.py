@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # From Loom (thomasgilbert481/tt_um_loom at bd6dc4d, tools/loomasm/lexer.py), Apache-2.0. Changed by us.
-"""Tokeniser for Loom assembly source.
+"""Tokeniser for Thread assembly source.
 
 One source line is tokenised independently of every other line: the language
 has no multi-line constructs, which is what lets the assembler report every

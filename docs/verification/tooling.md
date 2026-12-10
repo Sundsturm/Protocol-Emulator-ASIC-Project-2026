@@ -1,5 +1,7 @@
 # Tools
 
+This file gives the versions, the setup and the trial results of the verification tools. [TOOLING.md](../../TOOLING.md) gives the tool and the command for each task of each role.
+
 Use this order when you select a tool:
 
 1. A tool that this repository already has.
@@ -43,7 +45,7 @@ The setup of PER2-9 is complete. All 14 tool trials have a result (see [Trial re
 
 **Open work:**
 
-- The top module is still the template `tt_um_example`. The planned name is `tt_um_protocol_emulator`. The top module and `loom_top` are not stubs yet. When they exist, `info.yaml`, `test/Makefile` and `test/tb.v` change, and the template test stops.
+- The top module is still the template `tt_um_example`. The planned name is `tt_um_protocol_emulator`. The top module and `pe_top` are not stubs yet. When they exist, `info.yaml`, `test/Makefile` and `test/tb.v` change, and the template test stops.
 - Do the speed trial (#18) again with the Model engine.
 - Give the limit of Icarus with each gate-level result: no setup, hold or width checks (#15).
 
@@ -368,8 +370,8 @@ The TSE Judges at `97104e6` operate on Loom pin traces without changes. Each cas
 Bound covergroups compile with Loom in Verilator 5.052, and their bins are in the `.info` file. A covergroup that is bound to a module with many instances gives wrong data.
 
 - **Files:** [`trials/covergroups/`](../evidence/trials/covergroups/). [`loom_cov.sv`](../evidence/trials/covergroups/loom_cov.sv) has two covergroups from the Loom L2-COV list, with `bind`. [`run.sh`](../evidence/trials/covergroups/run.sh) builds Loom `bd6dc4d` with `--coverage --timing`, runs the UART TX firmware test, and writes `coverage_covergroup.info`. The build takes 45 s and approximately 2 GB.
-- **core_cg (correct):** bound to `loom_core`, one instance. Instruction group (`ir[15:12]`) × thread. 1396 samples: 8 of 16 groups, thread 0 only, because the UART program uses one Thread. The `.info` file has the bins as `BRDA` records.
-- **fifo_cg (wrong):** bound to `loom_fifo`, 8 instances in a generate loop. All bins are 0, but `count` changes 14 times. With constant bins in place of `DEPTH`, `empty` has exactly 16 samples each clock, and `mid` is never hit. `option.per_instance` does not change the result.
+- **core_cg (correct):** bound to `thread_core`, one instance. Instruction group (`ir[15:12]`) × thread. 1396 samples: 8 of 16 groups, thread 0 only, because the UART program uses one Thread. The `.info` file has the bins as `BRDA` records.
+- **fifo_cg (wrong):** bound to `thread_fifo`, 8 instances in a generate loop. All bins are 0, but `count` changes 14 times. With constant bins in place of `DEPTH`, `empty` has exactly 16 samples each clock, and `mid` is never hit. `option.per_instance` does not change the result.
 - **Workaround:** bind each covergroup to a module with one instance. For the FIFOs of each Thread, bind to the parent and read each FIFO by its path, or use cocotb-coverage.
 - **Notes:** in the `.info` file, the `DA` count of a covergroup line is the largest bin, not the sum. Verilator names the automatic bins `auto_<value>`.
 

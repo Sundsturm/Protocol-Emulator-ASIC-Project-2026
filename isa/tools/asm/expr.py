@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # From Loom (thomasgilbert481/tt_um_loom at bd6dc4d, tools/loomasm/expr.py), Apache-2.0. Changed by us.
-"""Constant expressions for the Loom assembler.
+"""Constant expressions for the Thread assembler.
 
 Grammar, lowest precedence first::
 

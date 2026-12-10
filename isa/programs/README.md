@@ -1,6 +1,6 @@
 # programs
 
-All Programs of the chip, with one folder for each protocol. `.loom` files run on a Thread, and `.pio` files run on a PIO Lane. [programs.yaml](programs.yaml) gives the target, the start point and the status of each Program.
+All Programs of the chip, with one folder for each protocol. `.thr` files run on a Thread, and `.pio` files run on a PIO Lane. [programs.yaml](programs.yaml) gives the target, the start point and the status of each Program.
 
 Most files are stubs now. To start, find your Program and open its file:
 

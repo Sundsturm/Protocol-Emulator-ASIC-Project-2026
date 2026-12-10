@@ -17,4 +17,4 @@ This folder contains our verification code. On Dec 8, 2026, it contains only the
 | [gate/](gate/README.md) | Gate-level and SDF runs | [methodology.md](../../docs/verification/methodology.md#6-timing-corners-and-variation) |
 | [viz/](viz/README.md) | Visual tools | [tooling.md](../../docs/verification/tooling.md#visual-tools) |
 
-The Behavioural Models are in [test/golden/](../golden/README.md), which is closed to RTL authors.
+The Behavioural Models and the Expected Results are in [test/golden/](../golden/README.md). All roles can read them. Only Verification changes them ([WORKFLOW.md](../../WORKFLOW.md#who-can-read-and-who-can-write)).
