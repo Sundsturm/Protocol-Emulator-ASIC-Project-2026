@@ -102,7 +102,7 @@ Verification has three tasks. One person or session can do more than one task, b
 | Task | Writes | Can be AI? |
 |---|---|---|
 | Model author | Behavioural Models in `test/golden/` | Yes |
-| Result author | Expected Results in `test/golden/results/` | Yes, from the source document only. Never from model output |
+| Result author | Expected Results in `test/golden/results/` | Yes |
 | Bench author | Benches, agents, Judges and tools in `test/verif/` | Yes |
 
 A person checks each result before the work goes to "In Review" (section 7.4).
