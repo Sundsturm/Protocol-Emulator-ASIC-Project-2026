@@ -9,7 +9,7 @@ This manual comes from Loom (`tools/loomasm/README.md` at `bd6dc4d`, Apache-2.0)
 - The deadline check knows that `LPUSH`, `LPOP` and `LPEEK` can stall. `.bounded` also applies to them.
 - The deadline check does not know when an Event Unit redirects the Thread. Run `SETD` before the first `WAITD` of each handler ([case E13](../spec.md#86-corner-cases)).
 
-`isa/tools/asm` turns a `.loom` source file into the JSON instruction image the
+`isa/tools/asm` turns a `.thr` source file into the JSON instruction image the
 golden model and the host library load, a listing with slot timing, and a
 static **deadline analysis**: the check that the code between two deadline
 instructions always fits inside the tick budget.
@@ -19,14 +19,14 @@ only code that parses `isa/threads.yaml`, so adding an instruction to the YAML
 makes it assemblable without touching this package.
 
 ```
-python -m isa.tools.asm isa/programs/i2c/i2c_target.loom \
+python -m isa.tools.asm isa/programs/i2c/i2c_target.thr \
         -o isa/programs/build/i2c_target.json --listing
 ```
 
 ```python
 from isa.tools.asm import assemble, disassemble
 
-program = assemble("isa/programs/i2c/i2c_target.loom")   # or a Path, or source text
+program = assemble("isa/programs/i2c/i2c_target.thr")   # or a Path, or source text
 program.words                # {address: 16-bit word}
 program.symbols              # {label or .equ name: value}
 program.threads[0].entry     # first address of thread 0's section
@@ -142,7 +142,7 @@ written. So `BZ loop` and `BZ loop + 1` are addresses; `BZ -3` is an offset, and
 `BZ 0` is "fall through". Out of range gives, for example:
 
 ```
-demo.loom:31: error: BZ cannot reach 0x180 from 0x004: offset 379, rel8 holds -128..127
+demo.thr:31: error: BZ cannot reach 0x180 from 0x004: offset 379, rel8 holds -128..127
 ```
 
 **Timeouts.** `WAITP`, `WAITE`, `WAITS` and `WAITB` take an optional trailing
@@ -219,8 +219,8 @@ address at or past the end of memory, and two threads writing the same address,
 are both errors:
 
 ```
-demo.loom:12: error: address 0x100 is already used by thread 0 (line 7): thread sections overlap
-demo.loom:31: error: address 0x100 is past the end of instruction memory (256 words)
+demo.thr:12: error: address 0x100 is already used by thread 0 (line 7): thread sections overlap
+demo.thr:31: error: address 0x100 is past the end of instruction memory (256 words)
 ```
 
 The **PC still wraps at 2^10** whatever the memory size, so a branch's reach is
@@ -271,7 +271,7 @@ library load:
   "words": {"0": 10162, "1": 12033},
   "symbols": {"bit": 23, "start": 5},
   "threads": {"0": {"entry": 0, "size": 33}},
-  "source": "isa/programs/i2c/i2c_target.loom"
+  "source": "isa/programs/i2c/i2c_target.thr"
 }
 ```
 
@@ -398,7 +398,7 @@ its header sets out the argument for each of its two.
 **Infeasible.** Reported as an *error*:
 
 ```
-demo.loom:24: error: deadline cannot be met (thread 0: 0x004 WAITD -> 0x00C WAITD 1):
+demo.thr:24: error: deadline cannot be met (thread 0: 0x004 WAITD -> 0x00C WAITD 1):
   9 slots = 36 clocks, budget 1 x 20 = 20 clocks, short by 16
 ```
 

@@ -212,11 +212,11 @@ Also run LANE-21 at gate level, because the FIFO uses latches.
 | Formal | EVT-01, 04 and 05 for all inputs |
 | Testpoints | EVT-01, 04, 05, 11 |
 
-### pin_owner with loom_pins
+### pin_owner with pe_pins
 
 | Part | Contents |
 |---|---|
-| DUT | `pin_owner`, `loom_pins` and `loom_sync` |
+| DUT | `pin_owner`, `pe_pins` and `pe_sync` |
 | Agents | `reg_port`, `pin_write` (Threads, staged writes, two Lanes, Fault release), `pads` |
 | Transactions | Level or direction write, owner change, run bit change |
 | Sequences | Each owner code with each writer. Owner change while the owner runs. Two writers in one clock. Open drain |
@@ -272,7 +272,7 @@ Also run LANE-21 at gate level, because the FIFO uses latches.
 
 | Part | Contents |
 |---|---|
-| DUT | `loom_spi_host` with `loom_host_ctl` |
+| DUT | `pe_spi_host` with `pe_host_ctl` |
 | Agents | `host_port`, `reg_port` as a responder |
 | Transactions | Read and write in each address space, with any number of words |
 | Sequences | SCK at clk/8 and slower. Chip select that rises in a byte. Address space 6 |

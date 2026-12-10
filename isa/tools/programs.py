@@ -33,7 +33,7 @@ _HEAD = """{c} SPDX-License-Identifier: Apache-2.0
 {c} Start point: {start}
 {c} Status:      {status}. The manifest isa/programs/programs.yaml has the same status.
 """
-_LOOM = """;
+_THREAD = """;
 ; Pins:     write them with .pins, so that the pin map can move them.
 ; Host:     write which words the Host sends and receives.
 ; Deadline: run SETD before the first WAITD and after each wait without a limit.
@@ -58,7 +58,7 @@ def load() -> List[dict]:
 
 
 def stub_text(entry: dict) -> str:
-    body = _PIO if entry["file"].endswith(".pio") else _LOOM
+    body = _PIO if entry["file"].endswith(".pio") else _THREAD
     return (_HEAD.format(c=";", **entry) + body).replace("{id}", entry["id"])
 
 
@@ -89,8 +89,8 @@ def check(entries: List[dict], build: bool = False) -> List[str]:
         if entry["status"] not in STATUS:
             problems.append(f"{name}: unknown status '{entry['status']}'")
         path = ROOT / entry["file"]
-        if path.stem != name or path.suffix not in (".loom", ".pio"):
-            problems.append(f"{name}: the file must be <protocol>/{name}.loom or .pio")
+        if path.stem != name or path.suffix not in (".thr", ".pio"):
+            problems.append(f"{name}: the file must be <protocol>/{name}.thr or .pio")
         if not path.exists():
             problems.append(f"{name}: no file. Run: python -m isa.tools.programs new")
             continue
@@ -110,7 +110,7 @@ def check(entries: List[dict], build: bool = False) -> List[str]:
             continue
         if build:
             program.write_image(str(ROOT / "build" / f"{name}.json"))
-    files = {p.relative_to(ROOT).as_posix() for s in ("loom", "pio") for p in ROOT.rglob(f"*.{s}")}
+    files = {p.relative_to(ROOT).as_posix() for s in ("thr", "pio") for p in ROOT.rglob(f"*.{s}")}
     problems += [f"{f}: not in programs.yaml" for f in sorted(files - {e.get("file") for e in entries})]
     return problems
 

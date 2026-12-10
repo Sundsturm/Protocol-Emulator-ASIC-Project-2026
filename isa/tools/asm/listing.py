@@ -34,7 +34,7 @@ def build_listing(program: "Program", stmts: "List[Stmt]", isa: Isa) -> List[str
         by_line.setdefault(info.line, []).append(info)
 
     lines = [
-        "; loomasm listing for %s" % program.source,
+        "; Thread assembler listing for %s" % program.source,
         "; ISA %s, one slot = %d clocks, %d-word instruction memory "
         "(thread t starts at t * %d)" % (
             program.isa_version, int(isa.meta["slot_clocks"]),

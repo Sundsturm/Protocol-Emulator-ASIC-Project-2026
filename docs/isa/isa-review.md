@@ -99,7 +99,7 @@ The reviewer recommends a new instruction `RETE`. The redirect then becomes an i
 | 2 | Answer the questions for the freeze in [open-questions.md](../open-questions.md) | The list is empty |
 | 3 | Write the critical loops of I²C Target, SPI with a Lane, and WS2812 with a Lane | They assemble, and the slot count agrees with the target |
 | 4 | Run these loops on the model | The pins agree with the timing diagrams |
-| 5 | Make a trial synthesis of `loom_core` with the new instructions | The slowest path does not become worse |
+| 5 | Make a trial synthesis of `thread_core` with the new instructions | The slowest path does not become worse |
 | 6 | Change the version to `1.0.0` | The tests pass |
 
 After the freeze, change an instruction only to correct a bug.

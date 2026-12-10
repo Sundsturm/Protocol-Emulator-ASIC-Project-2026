@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # From Loom (thomasgilbert481/tt_um_loom at bd6dc4d, tools/loomasm/assembler.py), Apache-2.0. Changed by us.
-"""Two-pass assembler for the Loom instruction set.
+"""Two-pass assembler for the Thread instruction set.
 
 Pass 1 walks the statements to place every word: it applies ``.thread`` and
 ``.org``, defines labels and ``.equ`` symbols, sizes each statement, and checks

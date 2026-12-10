@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # From Loom (thomasgilbert481/tt_um_loom at bd6dc4d, tools/loomisa/__init__.py), Apache-2.0. Changed by us.
-"""Loom ISA loader and generator.
+"""Thread ISA loader and generator.
 
 This package is the only code that parses ``isa/threads.yaml``. The assembler, the
 golden model, the RTL header, the ISA reference page and the tests all go
@@ -31,7 +31,7 @@ import yaml
 
 REPO = pathlib.Path(__file__).resolve().parents[3]
 DEFAULT_YAML = REPO / "isa" / "threads.yaml"
-VH_PATH = REPO / "isa" / "generated" / "loom_isa.vh"
+VH_PATH = REPO / "isa" / "generated" / "thread_isa.vh"
 MD_PATH = REPO / "docs" / "isa" / "instructions.md"
 
 WORD_BITS = 16
@@ -389,7 +389,7 @@ def gen_decode_v(isa: Isa) -> str:
         "",
         "`default_nettype none",
         "",
-        "module loom_decode (",
+        "module thread_decode (",
         "    input  wire [15:0] ir,",
     ]
     for instr in isa.instructions:
@@ -474,7 +474,7 @@ def gen_decode_v(isa: Isa) -> str:
     return "\n".join(lines)
 
 
-DECODE_PATH = REPO / "src" / "rtl" / "threads" / "loom_decode.v"
+DECODE_PATH = REPO / "src" / "rtl" / "threads" / "thread_decode.v"
 
 
 def generated_files(isa: Isa) -> Dict[pathlib.Path, str]:

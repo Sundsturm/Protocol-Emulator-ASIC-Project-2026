@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # From Loom (thomasgilbert481/tt_um_loom at bd6dc4d, tools/loomasm/__main__.py), Apache-2.0. Changed by us.
-"""Command line for the Loom assembler.
+"""Command line for the Thread assembler.
 
-    python -m isa.tools.asm SOURCE.loom [-o IMAGE.json] [--listing [FILE]]
+    python -m isa.tools.asm SOURCE.thr [-o IMAGE.json] [--listing [FILE]]
                             [--pin NAME=PIN ...]
 
 Exit status: 0 when the image was produced, 1 when assembly failed (or, with
@@ -34,8 +34,8 @@ def _report(diagnostics: List[Diagnostic], stream) -> None:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m isa.tools.asm",
-        description="Assemble a Loom program into a JSON image.")
-    parser.add_argument("source", help="the .loom source file")
+        description="Assemble a Thread program into a JSON image.")
+    parser.add_argument("source", help="the .thr source file")
     parser.add_argument("-o", "--output", metavar="FILE",
                         help="write the JSON image here (default: stdout)")
     parser.add_argument("--listing", nargs="?", const="-", metavar="FILE",

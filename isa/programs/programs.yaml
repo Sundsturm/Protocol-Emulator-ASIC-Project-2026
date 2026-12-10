@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
 # One entry for each Program. `python -m isa.tools.programs` reads this file.
 #
-# file     <protocol>/<id>.loom runs on a Thread, <protocol>/<id>.pio runs on a PIO Lane
+# file     <protocol>/<id>.thr runs on a Thread, <protocol>/<id>.pio runs on a PIO Lane
 # target   from docs/spec.md section 4. It is not a measured value
 # start    a Program or document to start from. The author can use a different one.
 #          Do not start from an entry with "Loom" (docs/adr/0010-own-architecture.md).
-#          The .loom files wait for the new Threads. Use the protocol specification
+#          The .thr files wait for the new Threads. Use the protocol specification
 # status   stub    header and an empty Program
 #          draft   code, not tested
 #          model   runs on the chip model without a Fault
@@ -15,31 +15,31 @@ programs:
   - {id: uart_tx,        file: uart/uart_tx.pio,        role: Transmitter, target: 8 clocks per bit,           start: "pico-examples pio/uart_tx", status: stub}
   - {id: uart_rx,        file: uart/uart_rx.pio,        role: Receiver,    target: 8 clocks per bit,           start: "pico-examples pio/uart_rx", status: stub}
   - {id: spi_controller, file: spi/spi_controller.pio,  role: Controller,  target: 4 clocks per bit,           start: "spec section 7.8",          status: draft}
-  - {id: spi_target,     file: spi/spi_target.loom,     role: Target,      target: 128 clocks per bit,         start: "Loom spi_slave",            status: stub}
-  - {id: i2c_controller, file: i2c/i2c_controller.loom, role: Controller,  target: 100 and 400 kHz,            start: "Loom i2c_master",           status: stub}
-  - {id: i2c_target,     file: i2c/i2c_target.loom,     role: Target,      target: "100 and 400 kHz, with the Event Unit", start: "spec section 8.7, Loom i2c_slave_eeprom", status: stub}
+  - {id: spi_target,     file: spi/spi_target.thr,     role: Target,      target: 128 clocks per bit,         start: "Loom spi_slave",            status: stub}
+  - {id: i2c_controller, file: i2c/i2c_controller.thr, role: Controller,  target: 100 and 400 kHz,            start: "Loom i2c_master",           status: stub}
+  - {id: i2c_target,     file: i2c/i2c_target.thr,     role: Target,      target: "100 and 400 kHz, with the Event Unit", start: "spec section 8.7, Loom i2c_slave_eeprom", status: stub}
 
   # Order 2
-  - {id: usb_ls_device,  file: usb_ls/usb_ls_device.loom, role: Device,    target: "1.5 Mbit/s, 40 clocks per bit", start: "Loom usb_ls_device",   status: stub}
-  - {id: eth_tx,         file: eth10/eth_tx.loom,       role: Transmitter, target: "10 Mbit/s, 3 clocks per half-bit", start: "Loom eth_tx",       status: stub}
-  - {id: eth_rx,         file: eth10/eth_rx.loom,       role: Receiver,    target: "10 Mbit/s, one word in 24 slots",  start: "spec section 9.3",  status: stub}
+  - {id: usb_ls_device,  file: usb_ls/usb_ls_device.thr, role: Device,    target: "1.5 Mbit/s, 40 clocks per bit", start: "Loom usb_ls_device",   status: stub}
+  - {id: eth_tx,         file: eth10/eth_tx.thr,       role: Transmitter, target: "10 Mbit/s, 3 clocks per half-bit", start: "Loom eth_tx",       status: stub}
+  - {id: eth_rx,         file: eth10/eth_rx.thr,       role: Receiver,    target: "10 Mbit/s, one word in 24 slots",  start: "spec section 9.3",  status: stub}
 
   # Order 3: Unplanned Protocols
   - {id: spacewire_bits, file: spacewire/spacewire_bits.pio, role: Data and Strobe bits, target: set with the Program, start: "ECSS-E-ST-50-12C", status: stub}
-  - {id: spacewire_link, file: spacewire/spacewire_link.loom, role: "Characters, parity, credits", target: set with the Program, start: "ECSS-E-ST-50-12C", status: stub}
-  - {id: updi,           file: updi/updi.loom,          role: Programmer,  target: set with the Program,       start: "Microchip AVR datasheets, pymcuprog", status: stub}
+  - {id: spacewire_link, file: spacewire/spacewire_link.thr, role: "Characters, parity, credits", target: set with the Program, start: "ECSS-E-ST-50-12C", status: stub}
+  - {id: updi,           file: updi/updi.thr,          role: Programmer,  target: set with the Program,       start: "Microchip AVR datasheets, pymcuprog", status: stub}
 
   # Order 4
-  - {id: jtag_controller, file: jtag/jtag_controller.loom, role: Controller, target: 64 clocks per bit,        start: "Loom jtag_master",          status: stub}
-  - {id: swd_controller, file: swd/swd_controller.loom, role: Controller,  target: 64 clocks per bit,          start: "Loom swd_master",           status: stub}
-  - {id: ps2_host,       file: ps2/ps2_host.loom,       role: Host,        target: 10 to 16.7 kHz,             start: "Loom ps2_host",             status: stub}
-  - {id: can_node,       file: can/can_node.loom,       role: Node,        target: 125 and 500 kbit/s,         start: "Loom can_loopback",         status: stub}
+  - {id: jtag_controller, file: jtag/jtag_controller.thr, role: Controller, target: 64 clocks per bit,        start: "Loom jtag_master",          status: stub}
+  - {id: swd_controller, file: swd/swd_controller.thr, role: Controller,  target: 64 clocks per bit,          start: "Loom swd_master",           status: stub}
+  - {id: ps2_host,       file: ps2/ps2_host.thr,       role: Host,        target: 10 to 16.7 kHz,             start: "Loom ps2_host",             status: stub}
+  - {id: can_node,       file: can/can_node.thr,       role: Node,        target: 125 and 500 kbit/s,         start: "Loom can_loopback",         status: stub}
 
   # Workloads and self-test
-  - {id: reaction_wait,  file: workloads/reaction_wait.loom,  role: "Workload E, edge wait",  target: 7 to 10 clocks, start: "spec section 5.2", status: stub}
-  - {id: reaction_event, file: workloads/reaction_event.loom, role: "Workload E, Event Unit", target: 6 to 9 clocks,  start: "spec section 8",   status: stub}
+  - {id: reaction_wait,  file: workloads/reaction_wait.thr,  role: "Workload E, edge wait",  target: 7 to 10 clocks, start: "spec section 5.2", status: stub}
+  - {id: reaction_event, file: workloads/reaction_event.thr, role: "Workload E, Event Unit", target: 6 to 9 clocks,  start: "spec section 8",   status: stub}
   - {id: reaction_lane,  file: workloads/reaction_lane.pio,   role: "Workload E, PIO Lane",   target: 4 clocks,       start: "spec section 5.2", status: stub}
-  - {id: edge_capture,   file: workloads/edge_capture.loom,   role: "Workload F, logic analyser", target: "17 to 20 clocks between edges (estimate)", start: "spec section 8.2", status: stub}
-  - {id: monitor,        file: workloads/monitor.loom,        role: "Workload J, monitor Thread", target: no change to other pins, start: "docs/verification/levels.md", status: stub}
-  - {id: fast_path,      file: market/fast_path.loom,         role: "Workloads D and H, ITCH to OUCH", target: constant latency, start: "docs/verification/emulator/market-engine.md section 3", status: stub}
-  - {id: loopback,       file: workloads/loopback.loom,       role: Self-test of the Protocol Pins, target: all pins, start: "docs/verification/methodology.md section 8", status: stub}
+  - {id: edge_capture,   file: workloads/edge_capture.thr,   role: "Workload F, logic analyser", target: "17 to 20 clocks between edges (estimate)", start: "spec section 8.2", status: stub}
+  - {id: monitor,        file: workloads/monitor.thr,        role: "Workload J, monitor Thread", target: no change to other pins, start: "docs/verification/levels.md", status: stub}
+  - {id: fast_path,      file: market/fast_path.thr,         role: "Workloads D and H, ITCH to OUCH", target: constant latency, start: "docs/verification/emulator/market-engine.md section 3", status: stub}
+  - {id: loopback,       file: workloads/loopback.thr,       role: Self-test of the Protocol Pins, target: all pins, start: "docs/verification/methodology.md section 8", status: stub}

@@ -337,23 +337,23 @@ Section numbers refer to the Loom documents at `bd6dc4d`. "SEM" is `SEMANTICS.md
 
 | Block | Function and behaviour | Source | Our change | Level | Testpoints |
 |---|---|---|---|---|---|
-| `tt_um_loom`, `loom_top` | Connects the pads and selects the user of the Instruction Memory port. `CAPS` shows the build options | ARCH §3, §14 | Top name, `info.yaml` | 1, 3 | `TOP-*` |
-| `loom_sync` | Two flip-flops on each input | ARCH §7, SEM §6.3 | Adds a bypass path for Lanes only | 1, formal | `L1-PINS`, `PIN-*` |
-| `loom_spi_host` | SPI mode 0, MSB first, SCK ≤ clk/8. Keep CS low for 4 clocks before the first edge and after the last. If CS rises in a byte, the block ignores that byte | HOST, ARCH §10 | None | 1, 3, formal | `L1-SPI`, `SPI-1*` |
-| `loom_host_ctl` | Command byte, 16-bit address, 16-bit words, automatic address increment. A read has one dummy byte. A write commits at edge E+4 | HOST, SEM §7 | Adds address space 6 for Lanes, the Pin Owner, Feeder and Matcher registers, and the Load Check | 1, 3 | `HOST-*` |
-| `loom_core` | 4-Thread pipeline with the stages F, D, X and W. Thread state changes only in its own W stage | SEM §1–3, §5 | Event Unit redirect in F. Fault on a missed deadline. Timing changes for 60 MHz | 1, formal | `L2-*`, `SCHED-*`, `ISO-1`, `EVT-*` |
-| `loom_decode` | Generated from `isa/threads.yaml`. A reserved word operates as `NOP` and sets `BADOP` | `isa/threads.yaml` | Adds `ARM`, `DISARM` and Lane FIFO access. Bits 2:0 of `CSRR` and `CSRW` must be 0 | 1, formal | `L0-GEN`, `ISA-*` |
-| `loom_regfile` | 8 registers of 16 bits for each Thread | ARCH §14 | None | 1 | `L1-REGF` |
-| `loom_alu` | 16-bit ALU, shifter, `REV`, `PAR`, `SWAP` | SEM §6.1 | None | 1 | `L1-ALU`, `L2-DIR` |
-| `loom_timer` | Fractional tick for each Thread. The mean period is exact to one clock | SEM §4, §6.4 | None | 1, formal | `L1-TIMER-*`, `TIMER-*` |
+| `tt_um_protocol_emulator`, `pe_top` | Connects the pads and selects the user of the Instruction Memory port. `CAPS` shows the build options | ARCH §3, §14 | Top name, `info.yaml` | 1, 3 | `TOP-*` |
+| `pe_sync` | Two flip-flops on each input | ARCH §7, SEM §6.3 | Adds a bypass path for Lanes only | 1, formal | `L1-PINS`, `PIN-*` |
+| `pe_spi_host` | SPI mode 0, MSB first, SCK ≤ clk/8. Keep CS low for 4 clocks before the first edge and after the last. If CS rises in a byte, the block ignores that byte | HOST, ARCH §10 | None | 1, 3, formal | `L1-SPI`, `SPI-1*` |
+| `pe_host_ctl` | Command byte, 16-bit address, 16-bit words, automatic address increment. A read has one dummy byte. A write commits at edge E+4 | HOST, SEM §7 | Adds address space 6 for Lanes, the Pin Owner, Feeder and Matcher registers, and the Load Check | 1, 3 | `HOST-*` |
+| `thread_core` | 4-Thread pipeline with the stages F, D, X and W. Thread state changes only in its own W stage | SEM §1–3, §5 | Event Unit redirect in F. Fault on a missed deadline. Timing changes for 60 MHz | 1, formal | `L2-*`, `SCHED-*`, `ISO-1`, `EVT-*` |
+| `thread_decode` | Generated from `isa/threads.yaml`. A reserved word operates as `NOP` and sets `BADOP` | `isa/threads.yaml` | Adds `ARM`, `DISARM` and Lane FIFO access. Bits 2:0 of `CSRR` and `CSRW` must be 0 | 1, formal | `L0-GEN`, `ISA-*` |
+| `thread_regfile` | 8 registers of 16 bits for each Thread | ARCH §14 | None | 1 | `L1-REGF` |
+| `thread_alu` | 16-bit ALU, shifter, `REV`, `PAR`, `SWAP` | SEM §6.1 | None | 1 | `L1-ALU`, `L2-DIR` |
+| `thread_timer` | Fractional tick for each Thread. The mean period is exact to one clock | SEM §4, §6.4 | None | 1, formal | `L1-TIMER-*`, `TIMER-*` |
 | Waits | `WAITD`, `WAITP`, `WAITE`, `WAITS`, `WAITB`, `DLY`. The condition or the timeout ends a wait, never the two together | SEM §6.4 | A redirect stops a wait that is not complete | 1, formal | `WAIT-*`, `L2-COV` |
 | Deadline pin write | `SETP pin, v, D` changes the pin on the exact deadline clock | SEM §6.10 | None | 1, 2 | `L2-DEADLINE` |
-| `loom_fifo` | `PUSH` stalls on a full FIFO, and `POP` stalls on an empty FIFO | SEM §6.7 | Depth 8 if Workload D needs it (open question 20) | 1, formal | `L1-FIFO`, `FIFO-*` |
+| `thread_fifo` | `PUSH` stalls on a full FIFO, and `POP` stalls on an empty FIFO | SEM §6.7 | Depth 8 if Workload D needs it (open question 20) | 1, formal | `L1-FIFO`, `FIFO-*` |
 | `SFLAGS`, `HOST_IRQ` | `WAITS` waits for a flag and clears it in one operation. `HOST_IRQ` is the OR of the enabled causes | SEM §6.5, §6.8 | One register for Threads and Lanes | 1 | `IRQ-*` |
-| `loom_be` | Bit engine for each Thread: shift, CRC, NRZI, Manchester, USB and CAN bit stuffing. The automatic mode is not built | SEM §6.9, §6.9.1 | None | 1, 2 | `L1-BE-*` |
-| `loom_etx` | 10BASE-T transmit serializer with CRC-32 | SEM §6.12 | None | 1, 2, formal | `ETX-*` |
-| `loom_pins` | Pin numbers, pin groups and output enables. An open-drain pin never drives high | SEM §6.3, ARCH §3.1 | Pin Owner, Lane writes, inversion | 1, formal | `L1-PINS`, `PIN-*` |
-| `loom_imem` | 512 × 16 SRAM with one port. A read takes 1 clock. The Host can write only when all Threads are stopped | SEM §6.11, ARCH §12 | March C− memory test, from TSE | 1 | `L1-IMEM`, `MBIST-*` |
+| `thread_be` | Bit engine for each Thread: shift, CRC, NRZI, Manchester, USB and CAN bit stuffing. The automatic mode is not built | SEM §6.9, §6.9.1 | None | 1, 2 | `L1-BE-*` |
+| `pe_etx` | 10BASE-T transmit serializer with CRC-32 | SEM §6.12 | None | 1, 2, formal | `ETX-*` |
+| `pe_pins` | Pin numbers, pin groups and output enables. An open-drain pin never drives high | SEM §6.3, ARCH §3.1 | Pin Owner, Lane writes, inversion | 1, formal | `L1-PINS`, `PIN-*` |
+| `pe_imem` | 512 × 16 SRAM with one port. A read takes 1 clock. The Host can write only when all Threads are stopped | SEM §6.11, ARCH §12 | March C− memory test, from TSE | 1 | `L1-IMEM`, `MBIST-*` |
 
 **New blocks**
 

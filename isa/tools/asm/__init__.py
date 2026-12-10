@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # From Loom (thomasgilbert481/tt_um_loom at bd6dc4d, tools/loomasm/__init__.py), Apache-2.0. Changed by us.
-"""Loom assembler.
+"""Thread assembler.
 
 The language is described in ``docs/isa/assembler.md``. Every encoding comes
 from ``isa.tools.isa``, which is the only code that reads ``isa/threads.yaml``;
@@ -10,7 +10,7 @@ In-process use::
 
     from isa.tools.asm import assemble, disassemble
 
-    program = assemble("isa/programs/uart_tx.loom")
+    program = assemble("isa/programs/uart_tx.thr")
     program.words                      # {address: 16-bit word}
     program.symbols                    # {label or .equ name: value}
     program.threads                    # {thread: ThreadInfo(entry, size)}
@@ -23,8 +23,8 @@ In-process use::
 
 Command line::
 
-    python -m isa.tools.asm isa/programs/uart_tx.loom -o isa/programs/build/uart_tx.json
-    python -m isa.tools.asm isa/programs/uart_tx.loom --listing
+    python -m isa.tools.asm isa/programs/uart_tx.thr -o isa/programs/build/uart_tx.json
+    python -m isa.tools.asm isa/programs/uart_tx.thr --listing
 """
 
 from __future__ import annotations
